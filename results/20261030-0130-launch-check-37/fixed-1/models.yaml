@@ -1,0 +1,15 @@
+# 要開哪些模型、各放哪張卡。launch.py 讀這份。
+# mode: kvcached（同一張卡上的模型互借記憶體）或 fixed（每個模型事先切好固定比例，對照組）
+# gpu_memory_utilization 只在 fixed 模式使用，同一張卡上的加總不能超過 1
+mode: fixed
+max_model_len: 4096
+
+models:
+  - {name: small-0, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.45}
+  - {name: large-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.45}
+  - {name: small-1, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.45}
+  - {name: large-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.45}
+  - {name: small-2, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 2, gpu_memory_utilization: 0.45}
+  - {name: large-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 2, gpu_memory_utilization: 0.45}
+  - {name: small-3, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 3, gpu_memory_utilization: 0.45}
+  - {name: large-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 3, gpu_memory_utilization: 0.45}
