@@ -7,7 +7,8 @@ result_dir=$2
 mkdir -p "$result_dir"
 
 note() {
-  [ -n "${ISSUE:-}" ] && gh issue comment "$ISSUE" --body "$1" >/dev/null || true
+  [ -z "${ISSUE:-}" ] && return 0
+  gh issue comment "$ISSUE" --body "$1" >/dev/null || echo "警告：無法在 issue #$ISSUE 留言，實驗照常進行" >&2
 }
 
 # GH_TOKEN 不能帶進 Slurm job：實驗腳本不需要它，也不該拿得到
