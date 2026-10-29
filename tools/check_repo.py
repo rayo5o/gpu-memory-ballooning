@@ -41,9 +41,13 @@ def tracked_files() -> list[Path]:
 
 
 def resolve_base(base: str, head: str) -> str:
-    # 新分支第一次 push 時沒有 before，改用與 main 的分岔點
+    # 新分支第一次 push 時沒有 before；rebase 後強制推送時 before 不在歷史裡。兩種都改用與 main 的分岔點
     if base and set(base) != {"0"}:
-        return base
+        try:
+            git("merge-base", "--is-ancestor", base, head)
+            return base
+        except subprocess.CalledProcessError:
+            pass
     for ref in ("origin/main", "main"):
         try:
             return git("merge-base", ref, head).strip()
