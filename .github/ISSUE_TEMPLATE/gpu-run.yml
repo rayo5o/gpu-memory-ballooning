@@ -17,6 +17,22 @@ body:
     validations:
       required: true
   - type: input
+    id: control
+    attributes:
+      label: 對照組
+      description: 拿什麼跟實驗組比。沒有對照組，結果無法解讀
+      placeholder: 例如固定切分（不開 kvcached）
+    validations:
+      required: true
+  - type: input
+    id: repeats
+    attributes:
+      label: 每種設定跑幾次
+      description: 至少 3 次，少於 3 次 GPU4 會拒絕執行
+      placeholder: "3"
+    validations:
+      required: true
+  - type: input
     id: estimate
     attributes:
       label: 預估用量

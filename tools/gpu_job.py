@@ -3,6 +3,7 @@
 
 輸入（環境變數）：BODY（issue 內文）、INPUT_SCRIPT（手動觸發時的路徑）、ISSUE（issue 編號）
 輸出（stdout，給 GITHUB_OUTPUT）：script、name、result_dir
+issue 觸發時另外檢查對照組與次數（AGENTS.md 4.1），手動觸發不檢查
 """
 import os
 import re
@@ -11,16 +12,25 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FIELD = "實驗腳本"
 PATTERN = re.compile(r"^experiments/([A-Za-z0-9_-]+)/run\.sbatch$")
+MIN_REPEATS = 3
+
+
+def field(body: str, label: str) -> str:
+    # issue 表單送出後，每個欄位會變成「### 欄位名稱」加一段內容；沒填的欄位內容是 _No response_
+    m = re.search(rf"^###\s*{label}\s*\n+(.+?)\s*$", body, re.M)
+    value = m.group(1).strip().strip("`") if m else ""
+    if not value or value == "_No response_" or value.startswith("###"):
+        sys.exit(f"錯誤：issue 內文找不到「{label}」欄位或沒填，請用「跑實驗」表單開 issue")
+    return value
 
 
 def from_issue(body: str) -> str:
-    # issue 表單送出後，每個欄位會變成「### 欄位名稱」加一段內容
-    m = re.search(rf"^###\s*{FIELD}\s*\n+(.+?)\s*$", body, re.M)
-    if not m:
-        sys.exit(f"錯誤：issue 內文找不到「{FIELD}」欄位，請用「跑實驗」表單開 issue")
-    return m.group(1).strip().strip("`")
+    field(body, "對照組")
+    repeats = re.search(r"\d+", field(body, "每種設定跑幾次"))
+    if not repeats or int(repeats.group()) < MIN_REPEATS:
+        sys.exit(f"錯誤：每種設定至少要跑 {MIN_REPEATS} 次，結果才能比較。改好 issue 內文後重新貼上 needs-gpu-run 標籤")
+    return field(body, "實驗腳本")
 
 
 def main() -> None:

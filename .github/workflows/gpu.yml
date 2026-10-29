@@ -45,7 +45,18 @@ jobs:
           # issue 內文經由環境變數傳入，不直接嵌進指令，避免內文被當成指令執行
           BODY: ${{ github.event.issue.body }}
           INPUT_SCRIPT: ${{ inputs.script }}
-        run: python3 tools/gpu_job.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 tools/gpu_job.py >> "$GITHUB_OUTPUT" 2> "$RUNNER_TEMP/parse_err.txt" \
+            || { cat "$RUNNER_TEMP/parse_err.txt" >&2; exit 1; }
+
+      - name: 被拒絕就回報到 issue
+        # 沒有這步的話，issue 不會有任何留言，開的人會以為還在排隊
+        if: ${{ failure() && steps.parse.outcome == 'failure' && github.event_name == 'issues' }}
+        run: |
+          gh issue comment "$ISSUE" --body "GPU4 沒有送出 job，原因：
+
+          $(cat "$RUNNER_TEMP/parse_err.txt")"
+          gh issue edit "$ISSUE" --remove-label needs-gpu-run --add-label gpu-failed >/dev/null
 
       - name: 送出 Slurm job 並等它跑完
         id: slurm

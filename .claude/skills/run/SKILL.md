@@ -12,6 +12,6 @@ description: 幫成員寫實驗腳本並交給 GPU4 自動執行。成員說「�
 4. 估計用量（幾張卡、跑多久），用白話告訴成員，得到同意才繼續
 5. 開 PR，用 `bash tools/merge.sh <PR 編號>` 合併進 `main`（GPU4 只跑 `main` 上的腳本）
 6. 合併後用「跑實驗」表單開 issue：
-   `gh issue create --title "[跑實驗] <名稱>" --label needs-gpu-run --label experiment --body "### 實驗腳本\n\nexperiments/<名稱>/run.sbatch\n\n### 預估用量\n\n<用量>\n\n### 怎麼判斷跑成功\n\n<判準>\n\n### 對應的任務 issue\n\n#<編號>"`
+   `gh issue create --title "[跑實驗] <名稱>" --label needs-gpu-run --label experiment --body "### 實驗腳本\n\nexperiments/<名稱>/run.sbatch\n\n### 對照組\n\n<對照組>\n\n### 每種設定跑幾次\n\n<次數>\n\n### 預估用量\n\n<用量>\n\n### 怎麼判斷跑成功\n\n<判準>\n\n### 對應的任務 issue\n\n#<編號>"`
 7. 告訴成員：結果會出現在那張 issue 的留言，以及一個新的 PR。然後結束這一回合，不要一直查狀態
 8. 結果回來後，幫成員讀結果、補完 `summary.md` 的三段白話摘要，再合併 PR
