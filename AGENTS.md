@@ -83,8 +83,8 @@
   不要求改 GitHub 顯示名稱。名字不一致時 `tools/merge.sh` 會拒絕合併
 - 禁止 `Co-Authored-By`、`Generated with`、`Signed-off-by` 等工具署名，PR 內文也不加。CI 會擋
 - 在 `main` 上時先開分支。做完開 PR，描述寫 `Closes #<編號>` 和三點白話摘要，不必等人審
-- 合併只用 `bash tools/merge.sh <PR 編號>`：CI 沒過、還在跑、沒有結果都會拒絕。它用 rebase 合併，
-  不產生合併 commit，作者才不會變成 GitHub 顯示名稱。不要用其他方式繞過
+- 合併只用 `bash tools/merge.sh <PR 編號>`：CI 沒過、還在跑、沒有結果都會拒絕。它把通過 CI 的 commit
+  原封不動接上 `main`（fast-forward），GitHub 不會重寫 commit，作者和提交者才都是帳號名。不要在網頁上按合併，也不要用其他方式繞過
 - CI 只檢查這次改到的檔案。你的 PR 變紅就是你改到的東西有問題，不是別人的。
   在 `main` 上發現跟你無關的問題，開 `process` issue，不要順手改、也不要忽略
 - 不能直接推 `main`，錯字也要走 PR（`main` 有保護，沒通過 CI 的 commit 推不上去）
