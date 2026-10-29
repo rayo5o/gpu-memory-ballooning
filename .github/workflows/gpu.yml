@@ -1,0 +1,53 @@
+name: gpu
+
+# issue 被貼上 needs-gpu-run 標籤時，在 GPU4 上送出 Slurm job，跑完把結果開成 PR。
+# 也可以在 Actions 頁面手動觸發，直接指定腳本路徑。
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 實驗腳本路徑，例如 experiments/smoke/run.sbatch
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  run:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'needs-gpu-run' &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+    runs-on: [self-hosted, gpu4]
+    # 實驗最長跑一天。Slurm 排隊的時間也算在內
+    timeout-minutes: 1440
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 一律跑 main 上的版本，不跑分支上還沒審過的腳本
+          ref: main
+
+      - name: 取出並檢查要跑的腳本
+        id: parse
+        env:
+          # issue 內文經由環境變數傳入，不直接嵌進指令，避免內文被當成指令執行
+          BODY: ${{ github.event.issue.body }}
+          INPUT_SCRIPT: ${{ inputs.script }}
+        run: python3 tools/gpu_job.py >> "$GITHUB_OUTPUT"
+
+      - name: 送出 Slurm job 並等它跑完
+        id: slurm
+        run: bash tools/gpu_run.sh "${{ steps.parse.outputs.script }}" "${{ steps.parse.outputs.result_dir }}"
+
+      - name: 結果開成 PR，並回報到 issue
+        if: always() && steps.parse.outcome == 'success'
+        env:
+          JOB_STATE: ${{ steps.slurm.outcome }}
+        run: bash tools/gpu_publish.sh "${{ steps.parse.outputs.name }}" "${{ steps.parse.outputs.result_dir }}"

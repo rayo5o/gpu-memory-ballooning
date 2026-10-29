@@ -1,0 +1,37 @@
+name: 跑實驗
+description: 在 GPU4 上自動執行一個已經合併進 main 的實驗
+title: "[跑實驗] "
+labels: ["needs-gpu-run", "experiment"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        送出後 GPU4 會自動送 job，跑完把結果開成 PR，並在這裡留言。
+        腳本必須已經合併進 main。
+  - type: input
+    id: script
+    attributes:
+      label: 實驗腳本
+      description: 只填路徑，不要加 sbatch
+      placeholder: experiments/overhead/run.sbatch
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: 預估用量
+      placeholder: 例如 1 張卡、30 分鐘
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: 怎麼判斷跑成功
+      placeholder: 例如所有請求都成功、results 裡有三次的 json
+    validations:
+      required: true
+  - type: input
+    id: parent
+    attributes:
+      label: 對應的任務 issue
+      placeholder: "#12"

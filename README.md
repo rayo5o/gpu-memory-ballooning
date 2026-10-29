@@ -1,0 +1,57 @@
+# 在 RTX 5090 上重現並延伸 Prism
+
+虛擬化技術與應用期末專題。
+
+## 這個專題在做什麼
+
+雲端業者要同時提供幾十個 AI 模型，但大部分模型多數時間沒人用，每個模型各佔一張 GPU 很浪費。
+論文 Prism（OSDI '26）借用虛擬機的「記憶體氣球」：從閒置的模型收回 GPU 記憶體，分給忙的模型。
+
+我們要做三件事：
+
+1. 在學校的 GPU4 機器（4 張 RTX 5090 顯示卡）上，重現多個模型共用 GPU 記憶體的效果
+2. 照論文自己實作「模型放哪張卡」和「請求先處理誰」的演算法。作者公開的程式碼跟論文描述的不同，我們比較兩者
+3. 回答論文沒回答的問題：5090 卡跟卡之間沒有高速通道（NVLink），這套方法還有效嗎
+
+## 怎麼開始
+
+1. 接受 repo 的邀請，把 repo clone 到自己電腦
+2. 用 Claude Code（或其他 AI 程式工具）打開這個資料夾，輸入 `/pick`
+3. AI 會列出你現在能做的任務，照它的引導做。規則由 AI 負責，你不用讀規則檔
+
+常用指令（打在 AI 工具的對話框）：
+
+| 指令 | 做什麼 |
+|---|---|
+| `/pick` | 挑一個任務並認領 |
+| `/run` | 寫好實驗後，交給 GPU4 自動執行 |
+
+其他事直接用講的就好，例如「現在全隊進度如何」「這個流程很難用，幫我回報」。
+
+## 分工方式
+
+所有工作都是 issue（GitHub 上的待辦卡片），全隊共用一個任務池，誰有空誰認領，不事先指派。
+
+只有兩位成員有 GPU4 帳號，但每個人都能跑實驗：實驗腳本寫好、合併後，用 `/run` 開一張 issue，
+GPU4 會自動執行，跑完把結果貼回那張 issue。
+
+## 資料夾
+
+| 資料夾 | 放什麼 |
+|---|---|
+| `experiments/` | 每個實驗一個子資料夾，裡面是在 GPU4 上執行的腳本 |
+| `results/` | 實驗結果，每份都有一段白話摘要 `summary.md` |
+| `scheduler/` | 我們實作的排程演算法 |
+| `replay/`、`traces/` | 流量重播程式、流量資料 |
+| `sim/` | 模擬器（推算 32 張卡的規模） |
+| `dashboard/` | 即時記憶體看板（demo 用） |
+| `env/`、`launch/` | GPU4 的安裝方法與套件清單、啟動多個模型的腳本 |
+| `plots/`、`docs/`、`slides/` | 圖、調查筆記、投影片 |
+| `tools/` | 自動化用的腳本 |
+
+## 參考資料
+
+- S. Yu et al., "Prism: Cost-Efficient Multi-LLM Serving via GPU Memory Ballooning," OSDI 2026. https://www.usenix.org/conference/osdi26/presentation/yu-shan
+- kvcached（論文開源的記憶體氣球程式）：https://github.com/ovg-project/kvcached
+- 作者公開的完整系統：https://github.com/Multi-LLM/prism-research
+- C. A. Waldspurger, "Memory Resource Management in VMware ESX Server," OSDI 2002.

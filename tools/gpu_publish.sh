@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# 把實驗結果開成 PR，並回報到 issue。給 .github/workflows/gpu.yml 用。
+# 用法：bash tools/gpu_publish.sh <實驗名稱> <結果目錄>
+# 環境變數：JOB_STATE（上一步的結果 success / failure）、ISSUE、GH_TOKEN
+set -euo pipefail
+name=$1
+result_dir=$2
+issue=${ISSUE:-}
+big_dir=${BIG_DIR:-/work/ray/vt-final/big-results}
+
+# runner 沒有 git 身分。用環境變數給，不寫進任何設定檔
+export GIT_CONFIG_COUNT=2
+export GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=gpu4-runner
+export GIT_CONFIG_KEY_1=user.email GIT_CONFIG_VALUE_1=gpu4-runner@users.noreply.github.com
+
+if [ "${JOB_STATE:-}" = "success" ]; then status="完成"; label=gpu-done; else status="失敗"; label=gpu-failed; fi
+mkdir -p "$result_dir"
+
+# 超過 50 MB 的檔案不進 repo，搬到 GPU4 的 /work，在結果目錄留下路徑
+while IFS= read -r f; do
+  mkdir -p "$big_dir/$result_dir"
+  mv "$f" "$big_dir/$result_dir/"
+  echo "$big_dir/$result_dir/$(basename "$f")" >> "$result_dir/big_files.txt"
+done < <(find "$result_dir" -type f -size +50M)
+
+if [ ! -f "$result_dir/summary.md" ]; then
+  cat > "$result_dir/summary.md" <<EOF
+# $name
+
+由 GPU4 自動執行（issue #${issue:-手動觸發}），狀態：$status。下面三段由認領的人補完，各 3 行以內。
+
+## 做了什麼
+
+（待補）
+
+## 結果
+
+（待補）
+
+## 代表什麼
+
+（待補）
+EOF
+fi
+
+branch="gpu/${issue:-manual}-$name-$(date +%Y%m%d%H%M%S)"
+git checkout -b "$branch"
+git add "$result_dir"
+git commit -q -m "實驗結果：$name（$status）" -m "issue #${issue:-手動觸發}"
+git push -q origin "$branch"
+
+closes=""
+[ -n "$issue" ] && closes="Closes #$issue"
+pr_url=$(gh pr create --base main --head "$branch" \
+  --title "實驗結果：$name（$status）" \
+  --body "GPU4 自動執行的結果，放在 \`$result_dir\`。合併前請補完 \`summary.md\` 的白話摘要。
+
+$closes")
+
+if [ -n "$issue" ]; then
+  log=$(ls "$result_dir"/slurm-*.out 2>/dev/null | head -1 || true)
+  tail_txt="（沒有 Slurm 輸出檔）"
+  [ -n "$log" ] && tail_txt=$(tail -n 20 "$log")
+  gh issue comment "$issue" --body "實驗$status。結果的 PR：$pr_url
+
+Slurm 輸出的最後 20 行：
+
+\`\`\`
+$tail_txt
+\`\`\`"
+  gh issue edit "$issue" --remove-label needs-gpu-run --add-label "$label" >/dev/null
+fi
+echo "PR：$pr_url"

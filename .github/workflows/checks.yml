@@ -1,0 +1,35 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    permissions:
+      # 一宣告 permissions 就整組取代預設值，私有 repo 少了 contents: read 會 checkout 失敗
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 檢查這次改到的檔案與 commit
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/check_repo.py --range "$BASE" HEAD
+
+      - name: 單元測試（只跑這次改到的資料夾）
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "${BASE//0/}" = "" ]; then BASE=$(git merge-base origin/main HEAD); fi
+          dirs=$(git diff --name-only "$BASE" HEAD | cut -d/ -f1 | sort -u)
+          targets=""
+          for d in $dirs; do ls "$d"/test_*.py >/dev/null 2>&1 && targets="$targets $d"; done
+          if [ -z "$targets" ]; then echo "這次沒有改到有測試的資料夾，略過"; exit 0; fi
+          pip install -q pytest
+          [ -f requirements.txt ] && pip install -q -r requirements.txt
+          python3 -m pytest -q $targets

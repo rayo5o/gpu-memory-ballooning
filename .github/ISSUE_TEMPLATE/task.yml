@@ -1,0 +1,47 @@
+name: 一般任務
+description: 一件要做的事（寫程式、查資料、做投影片都算）
+title: "[任務] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        寫清楚到別人不用問你也能接手。認領方式：把自己設成 assignee。
+  - type: textarea
+    id: why
+    attributes:
+      label: 為什麼要做
+      description: 這件事對專題的哪個部分有幫助？
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 要做什麼
+      description: 具體步驟或範圍。可以附上參考連結。
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完成條件
+      description: 做到什麼程度算完成？最好是別人能檢查的東西，例如「某個指令跑得出某張圖」。
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: gpu
+    attributes:
+      label: 需要 GPU 嗎
+      options:
+        - 不需要，筆電就能做
+        - 腳本誰都能寫，但要交給有卡的人執行
+        - 要親手在 GPU4 上操作
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: 要等哪些 issue 先完成
+      description: 填 issue 編號，例如 #3 #5。沒有就留空。
