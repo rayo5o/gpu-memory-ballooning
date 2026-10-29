@@ -44,7 +44,10 @@ EOF
 fi
 
 branch="gpu/${issue:-manual}-$name-$(date +%Y%m%d%H%M%S)"
-git checkout -b "$branch"
+# 從最新的 main 開分支，不是從實驗開始時的版本。實驗期間 main 可能改過（例如改了 workflow），
+# 從舊版開分支會被 GitHub 當成「改回舊設定」而拒絕推送。結果目錄沒有進 git，切換分支時會保留
+git fetch -q origin main
+git checkout -q -b "$branch" origin/main
 git add "$result_dir"
 git commit -q -m "實驗結果：$name（$status）" -m "issue #${issue:-手動觸發}"
 git push -q origin "$branch"
