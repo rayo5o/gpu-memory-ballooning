@@ -39,7 +39,6 @@
 - 每張 issue 有一個區塊標籤（`區塊:流量`、`區塊:排程`、`區塊:實驗`、`區塊:模擬與延伸`、`區塊:報告`），只用來分類。
   平常自由認領，不分區塊。開始做投影片前，每人自己選一個區塊負責上台講，選定後讀該區塊所有結果的 `summary.md`，
   看不懂就在對應 issue 留言問。不要事先替成員分配區塊
-- PR 上有 AI 審查工具（Copilot、Gemini 等）的意見時，合併前讀過：該修的就修，不修就在 PR 回一句理由。這些意見不擋合併
 
 標籤：`gpu`（要親手在 GPU4 操作）、`needs-gpu-run`（交給 GPU4 自動執行）、`no-gpu`、`blocked`、
 `experiment`、`presentation`、`process`（流程回饋）、`gpu-done`、`gpu-failed`。
