@@ -1,0 +1,27 @@
+name: checklist
+
+# issue 以「完成」關閉時，完成條件還有沒勾的就重新打開並留言。
+# 以「不打算做」（not planned）關閉的不檢查：放棄的任務本來就不會勾完。
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  reopen-if-unchecked:
+    if: github.event.issue.state_reason == 'completed'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      # issue 內文經由環境變數傳入，不直接嵌進指令，避免內文被當成指令執行
+      BODY: ${{ github.event.issue.body }}
+    steps:
+      - name: 檢查完成條件
+        run: |
+          unchecked=$(printf '%s\n' "$BODY" | grep -E '^\s*- \[ \] ' | sed -E 's/^\s*- \[ \] /- /' || true)
+          if [ -z "$unchecked" ]; then echo "完成條件都勾了"; exit 0; fi
+          gh issue reopen "$ISSUE" --repo "$GITHUB_REPOSITORY"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf '已重新打開：下面的完成條件還沒勾。確認做到後把勾勾上，再關閉。\n\n%s\n\n不做了的話，關閉時選 Close as not planned。' "$unchecked")"

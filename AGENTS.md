@@ -32,6 +32,8 @@
 ## 3. 任務與認領
 
 - 任務就是 GitHub issue。開新任務用 `.github/ISSUE_TEMPLATE/task.yml` 的欄位，「完成條件」必填
+- 完成條件做到一條就到 issue 勾一條（勾選框由你勾，不叫成員勾）。沒勾完的 issue 不能以「完成」關閉：
+  `tools/merge.sh` 會拒絕合併，手動關閉會被自動重新打開。不做了就用「not planned」關閉
 - 開新任務或開始做之前先查重：`gh issue list --state all --search "<關鍵字>"`。有人做過或正在做，告訴成員
 - 認領：`gh issue edit <編號> --add-assignee @me`。一人同時最多認領 2 張
 - 認領後 3 天沒有 commit 或留言，任何人都可以留言詢問，再 1 天沒回應就可以接手。成員問進度時，把這類任務列出來
@@ -85,7 +87,8 @@
 - 作者名稱一律是 GitHub 帳號名：clone 的 `user.name` 設帳號名，`user.email` 用成員自己綁在 GitHub 的 email。
   不要求改 GitHub 顯示名稱。名字不一致時 `tools/merge.sh` 會拒絕合併
 - 禁止 `Co-Authored-By`、`Generated with`、`Signed-off-by` 等工具署名，PR 內文也不加。CI 會擋
-- 在 `main` 上時先開分支。做完開 PR，描述寫 `Closes #<編號>` 和三點白話摘要，不必等人審
+- 在 `main` 上時先開分支。做完開 PR，描述寫 `Closes #<編號>` 和三點白話摘要，不必等人審。
+  完成條件還要等之後驗證（例如 GPU 結果）的，寫 `Refs #<編號>`，驗證完再關 issue
 - 合併只用 `bash tools/merge.sh <PR 編號>`：CI 沒過、還在跑、沒有結果都會拒絕。它把通過 CI 的 commit
   原封不動接上 `main`（fast-forward），GitHub 不會重寫 commit，作者和提交者才都是帳號名。不要在網頁上按合併，也不要用其他方式繞過
 - CI 只檢查這次改到的檔案。你的 PR 變紅就是你改到的東西有問題，不是別人的。

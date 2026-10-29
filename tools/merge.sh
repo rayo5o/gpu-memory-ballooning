@@ -27,6 +27,17 @@ if [ -n "$failed" ]; then
   exit 1
 fi
 
+# PR 用 Closes 連到的 issue，合併後會自動關閉，所以完成條件要先勾完
+unchecked=$(for n in $(gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences[].number'); do
+  gh issue view "$n" --json body --jq .body | grep -E '^\s*- \[ \] ' | sed -E "s/^\s*- \[ \] /  #$n：/"
+done || true)
+if [ -n "$unchecked" ]; then
+  echo "不能合併：這個 PR 會關閉的 issue 還有完成條件沒勾。"
+  echo "$unchecked"
+  echo "確認做到後到 issue 頁面勾起來再合併。還沒全部做到的話，PR 改寫 Refs #<編號>，不要寫 Closes。"
+  exit 1
+fi
+
 head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
 git fetch -q origin main "$branch"
