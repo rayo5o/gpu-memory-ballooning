@@ -1,6 +1,6 @@
 # 初始任務池
 
-repo 建好後，每一列會開成一張 issue。之後任務以 GitHub issues 為準，本檔不再更新。
+以下任務已開成 GitHub issues，之後以 issues 為準，本檔不再更新。
 
 標籤欄：`gpu` 要親手在 GPU4 操作；`run` 腳本誰都能寫，交給 GPU4 自動執行；`no-gpu` 筆電就能做。
 「要等」欄有填的，開 issue 時會貼上 `blocked`。
