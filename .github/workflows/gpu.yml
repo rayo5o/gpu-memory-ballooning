@@ -34,6 +34,11 @@ jobs:
           # 一律跑 main 上的版本，不跑分支上還沒審過的腳本
           ref: main
 
+      - name: 把 ~/.local/bin 加進 PATH（GPU4 的 gh 裝在這裡，runner 預設找不到）
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/gh" --version | head -1
+
       - name: 取出並檢查要跑的腳本
         id: parse
         env:
