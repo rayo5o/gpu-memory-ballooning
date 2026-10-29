@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU 記憶體看板</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f3f2ee;
+  --surface-1: #fcfcfb;
+  --track: #e6e4de;
+  --grid: #e3e1db;
+  --band: #efede7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111110;
+    --surface-1: #1a1a19;
+    --track: #2a2a28;
+    --grid: #2c2c2a;
+    --band: #222220;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111110;
+  --surface-1: #1a1a19;
+  --track: #2a2a28;
+  --grid: #2c2c2a;
+  --band: #222220;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8f8e86;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font: 15px/1.5 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  padding: 24px clamp(16px, 4vw, 48px);
+}
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0; font-weight: 650; }
+.run { color: var(--text-muted); font-size: 13px; }
+.card { background: var(--surface-1); border-radius: 12px; padding: 20px 24px; }
+
+.status { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.phase-label { font-size: 13px; color: var(--text-secondary); }
+.phase { font-size: 34px; font-weight: 700; line-height: 1.2; }
+.clock { font-variant-numeric: tabular-nums; font-size: 20px; color: var(--text-secondary); }
+
+.gpu { display: grid; gap: 8px; margin-top: 18px; }
+.gpu-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-secondary); }
+.gpu-head b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 40px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.seg { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--surface-1); }
+.seg:last-child { border-radius: 0 6px 6px 0; }
+.ticks { position: relative; height: 16px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 16px; }
+.lg { display: grid; grid-template-columns: 14px 1fr auto; gap: 4px 10px; align-items: center; }
+.sw { width: 14px; height: 14px; border-radius: 4px; }
+.lg .nm { font-size: 14px; }
+.lg .val { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.lg .sub { grid-column: 2 / 4; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.chart-title { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+#chart { width: 100%; height: 260px; display: block; cursor: crosshair; touch-action: none; }
+#chart text { font-size: 11px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+#chart .band-label { fill: var(--text-secondary); font-size: 12px; }
+.tip {
+  position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); display: none; min-width: 160px; font-variant-numeric: tabular-nums;
+}
+.tip .row { display: flex; align-items: center; gap: 8px; }
+.tip .row b { margin-left: auto; }
+
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+button, select {
+  font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--grid);
+  border-radius: 8px; padding: 6px 14px; cursor: pointer;
+}
+button.primary { background: var(--text-primary); color: var(--surface-1); border-color: transparent; min-width: 84px; }
+input[type=range] { flex: 1; min-width: 200px; accent-color: var(--text-secondary); }
+.hint { font-size: 12px; color: var(--text-muted); }
+
+/* 字幕放在圖表下方，固定高度，換字幕時版面不跳動 */
+.caption {
+  min-height: 64px; display: flex; align-items: center; justify-content: center;
+  padding: 10px 24px; border-radius: 12px; background: var(--text-primary); color: var(--surface-1);
+  font-size: 22px; line-height: 1.45; text-align: center;
+}
+.caption.off { display: none; }
+
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+table { border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { padding: 4px 16px 4px 0; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>GPU 記憶體看板</h1>
+    <span class="run" id="run"></span>
+  </header>
+
+  <section class="card">
+    <div class="status">
+      <div>
+        <div class="phase-label">目前階段</div>
+        <div class="phase" id="phase">-</div>
+      </div>
+      <div class="clock" id="clock">00:00 / 00:00</div>
+    </div>
+    <div id="gpus"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-title"><span>各模型的 GPU 記憶體用量（GB）</span><span>點一下或拖曳可跳到該時間</span></div>
+    <svg id="chart" role="img" aria-label="各模型記憶體用量隨時間變化"></svg>
+  </section>
+
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <section class="controls">
+    <button class="primary" id="play">播放</button>
+    <button id="restart">從頭</button>
+    <label>速度
+      <select id="speed">
+        <option value="1">1 倍</option>
+        <option value="2">2 倍</option>
+        <option value="3" selected>3 倍</option>
+        <option value="5">5 倍</option>
+        <option value="10">10 倍</option>
+      </select>
+    </label>
+    <input type="range" id="seek" min="0" step="0.1" value="0" aria-label="時間">
+    <button id="cap-toggle" aria-pressed="true">字幕：開</button>
+    <span class="hint">空白鍵：播放/暫停；左右鍵：前後 5 秒；C：字幕開關</span>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>表格：各階段的最高記憶體用量</summary>
+      <table id="table"></table>
+    </details>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+const DATA = /*__REPLAY_DATA__*/null;
+const GB = 1024;
+const SLOTS = ["--series-1", "--series-2", "--series-3", "--series-4"];
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const fmtTime = (s) => {
+  s = Math.max(0, Math.floor(s));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+};
+const fmtGB = (mib) => (mib / GB).toFixed(1);
+
+DATA.models.forEach((m, i) => { m.color = `var(${SLOTS[i % SLOTS.length]})`; m.label = `${m.key} · ${m.name}`; });
+const capGB = DATA.capacityMib / GB;
+
+// 某個時間點的記憶體：兩筆紀錄之間線性內插；程式還沒出現或已結束就是 0
+function valueAt(series, t) {
+  if (!series.length || t < series[0][0] || t > series[series.length - 1][0] + 1) return 0;
+  let lo = 0, hi = series.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (series[mid][0] <= t) lo = mid; else hi = mid; }
+  const [t0, v0] = series[lo], [t1, v1] = series[hi];
+  if (t >= t1) return v1;
+  return t1 === t0 ? v0 : v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+}
+function peakUntil(series, t) {
+  let p = 0;
+  for (const [ts, v] of series) { if (ts > t) break; if (v > p) p = v; }
+  return p;
+}
+// 字幕：依目前階段名稱查 DATA.captions，"start" 是第一個階段之前（模型啟動中）
+const CAPTIONS = DATA.captions || {};
+function captionAt(t) {
+  let name = "start";
+  for (const p of DATA.phases) { if (p.t <= t) name = p.name; else break; }
+  return CAPTIONS[name] || "";
+}
+function phaseAt(t) {
+  let cur = null;
+  for (const p of DATA.phases) { if (p.t <= t) cur = p; else break; }
+  return cur ? cur.label : "模型啟動中";
+}
+// 階段區間：[開始, 結束, 標籤]
+const bands = DATA.phases.map((p, i) => [p.t, (DATA.phases[i + 1] || { t: DATA.duration }).t, p.label, p.name])
+  .filter(([a, b, , n]) => b > a && n !== "end");
+
+// ---------- 靜態部分 ----------
+$("run").textContent = DATA.run;
+$("seek").max = DATA.duration;
+
+const gpuEls = [];
+for (let g = 0; g < DATA.gpus; g++) {
+  const wrap = document.createElement("div");
+  wrap.className = "gpu";
+  const ticks = [0, 8, 16, 24].filter((v) => v < capGB - 4).concat(Math.round(capGB));
+  wrap.innerHTML = `
+    <div class="gpu-head"><span>GPU ${g}（RTX 5090，${capGB.toFixed(0)} GB）</span><span>已用 <b>0.0</b> GB，剩 <b>0.0</b> GB</span></div>
+    <div class="bar"></div>
+    <div class="ticks">${ticks.map((v) => `<span style="left:${Math.min(100, (v / capGB) * 100)}%">${v} GB</span>`).join("")}</div>`;
+  const bar = wrap.querySelector(".bar");
+  const segs = DATA.models.filter((m) => m.gpu === g).map((m) => {
+    const s = document.createElement("div");
+    s.className = "seg";
+    s.style.background = m.color;
+    s.title = m.label;
+    bar.appendChild(s);
+    return [m, s];
+  });
+  const [used, free] = wrap.querySelectorAll(".gpu-head b");
+  $("gpus").appendChild(wrap);
+  gpuEls.push({ segs, used, free });
+}
+
+const legendEls = DATA.models.map((m) => {
+  const el = document.createElement("div");
+  el.className = "lg";
+  el.innerHTML = `<span class="sw" style="background:${m.color}"></span><span class="nm">${m.label}</span>
+    <span class="val">0.0 GB</span><span class="sub"></span>`;
+  $("legend").appendChild(el);
+  return { m, val: el.querySelector(".val"), sub: el.querySelector(".sub") };
+});
+
+// 表格：各階段每個模型的最高用量
+(function buildTable() {
+  const head = `<tr><th>階段</th><th>時間</th>${DATA.models.map((m) => `<th>${m.key} 最高（GB）</th>`).join("")}</tr>`;
+  const rows = bands.map(([a, b, label]) => {
+    const cells = DATA.models.map((m) => {
+      const vs = m.series.filter(([t]) => t >= a && t < b).map(([, v]) => v);
+      return `<td>${vs.length ? fmtGB(Math.max(...vs)) : "-"}</td>`;
+    }).join("");
+    return `<tr><td>${label}</td><td>${fmtTime(a)} - ${fmtTime(b)}</td>${cells}</tr>`;
+  }).join("");
+  $("table").innerHTML = head + rows;
+})();
+
+// ---------- 折線圖 ----------
+const svg = $("chart");
+const NS = "http://www.w3.org/2000/svg";
+const M = { l: 40, r: 12, t: 22, b: 24 };
+let W = 0, H = 0, x = null, y = null, playedClip = null, playhead = null, hoverLine = null;
+
+function el(name, attrs, parent = svg) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+
+function drawChart() {
+  const box = svg.getBoundingClientRect();
+  W = box.width; H = box.height;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = "";
+  x = (t) => M.l + (t / DATA.duration) * (W - M.l - M.r);
+  const yMax = Math.ceil(capGB / 8) * 8 * GB;  // 頂端取整到 8 的倍數，RTX 5090 是 32 GB
+  y = (mib) => H - M.b - (mib / yMax) * (H - M.t - M.b);
+
+  // 階段底色：有壓測的階段塗淺色，標籤寫在上方
+  bands.forEach(([a, b, label, name]) => {
+    if (!name.startsWith("idle")) el("rect", { x: x(a), y: M.t, width: x(b) - x(a), height: H - M.t - M.b, fill: "var(--band)" });
+    if (x(b) - x(a) > 36) el("text", { x: (x(a) + x(b)) / 2, y: M.t - 7, "text-anchor": "middle", class: "band-label" }).textContent = label;
+  });
+  // 格線與 y 軸
+  for (let g = 0; g * GB <= Math.ceil(capGB / 8) * 8 * GB; g += 8) {
+    el("line", { x1: M.l, x2: W - M.r, y1: y(g * GB), y2: y(g * GB), stroke: "var(--grid)", "stroke-width": 1 });
+    el("text", { x: M.l - 8, y: y(g * GB) + 4, "text-anchor": "end" }).textContent = g;
+  }
+  // x 軸
+  const step = DATA.duration > 240 ? 60 : 30;
+  for (let t = 0; t <= DATA.duration; t += step) {
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }).textContent = fmtTime(t);
+  }
+
+  // 已播放的部分用實線，還沒播到的用淡線
+  const defs = el("defs", {});
+  const clip = el("clipPath", { id: "played" }, defs);
+  playedClip = el("rect", { x: 0, y: 0, width: 0, height: H }, clip);
+  const path = (s) => s.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  DATA.models.forEach((m) => {
+    el("path", { d: path(m.series), fill: "none", stroke: m.color, "stroke-width": 2, "stroke-opacity": 0.22, "stroke-linejoin": "round" });
+  });
+  const played = el("g", { "clip-path": "url(#played)" });
+  DATA.models.forEach((m) => {
+    el("path", { d: path(m.series), fill: "none", stroke: m.color, "stroke-width": 2, "stroke-linejoin": "round" }, played);
+  });
+  hoverLine = el("line", { y1: M.t, y2: H - M.b, stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" });
+  playhead = el("line", { y1: M.t - 2, y2: H - M.b, stroke: "var(--text-primary)", "stroke-width": 2 });
+  render();
+}
+
+// ---------- 播放 ----------
+let now = 0, playing = false, last = null;
+
+function render() {
+  const t = now;
+  $("phase").textContent = phaseAt(t);
+  $("clock").textContent = `${fmtTime(t)} / ${fmtTime(DATA.duration)}`;
+  $("seek").value = t;
+  const cap = captionAt(t);
+  if ($("caption").textContent !== cap) $("caption").textContent = cap;
+
+  gpuEls.forEach(({ segs, used, free }) => {
+    let left = 0;
+    segs.forEach(([m, s]) => {
+      const pct = (valueAt(m.series, t) / DATA.capacityMib) * 100;
+      s.style.left = left + "%";
+      s.style.width = pct + "%";
+      s.style.display = pct > 0.05 ? "" : "none";
+      left += pct;
+    });
+    const usedMib = (left / 100) * DATA.capacityMib;
+    used.textContent = fmtGB(usedMib);
+    free.textContent = fmtGB(DATA.capacityMib - usedMib);
+  });
+  legendEls.forEach(({ m, val, sub }) => {
+    val.textContent = fmtGB(valueAt(m.series, t)) + " GB";
+    sub.textContent = `到目前最高 ${fmtGB(peakUntil(m.series, t))} GB`;
+  });
+  if (playhead) {
+    const px = x(t);
+    playhead.setAttribute("x1", px); playhead.setAttribute("x2", px);
+    playedClip.setAttribute("width", px);
+  }
+}
+
+function tick(ts) {
+  if (!playing) return;
+  if (last !== null) now += ((ts - last) / 1000) * Number($("speed").value);
+  last = ts;
+  if (now >= DATA.duration) { now = DATA.duration; setPlaying(false); }
+  render();
+  requestAnimationFrame(tick);
+}
+function setPlaying(on) {
+  playing = on;
+  $("play").textContent = on ? "暫停" : "播放";
+  last = null;
+  if (on) {
+    if (now >= DATA.duration) now = 0;
+    requestAnimationFrame(tick);
+  }
+}
+function seek(t) { now = Math.min(DATA.duration, Math.max(0, t)); render(); }
+
+$("play").onclick = () => setPlaying(!playing);
+$("restart").onclick = () => { seek(0); setPlaying(true); };
+function toggleCaption() {
+  const off = $("caption").classList.toggle("off");
+  $("cap-toggle").textContent = off ? "字幕：關" : "字幕：開";
+  $("cap-toggle").setAttribute("aria-pressed", String(!off));
+}
+$("cap-toggle").onclick = toggleCaption;
+if (!Object.keys(CAPTIONS).length) { $("cap-toggle").hidden = true; $("caption").classList.add("off"); }
+$("seek").oninput = (e) => seek(Number(e.target.value));
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  if (e.code === "ArrowRight") seek(now + 5);
+  if (e.code === "ArrowLeft") seek(now - 5);
+  if (e.code === "KeyC") toggleCaption();
+});
+
+// ---------- 滑鼠：提示框與跳轉 ----------
+const tip = $("tip");
+const tAtEvent = (e) => {
+  const r = svg.getBoundingClientRect();
+  return ((e.clientX - r.left - M.l) / (W - M.l - M.r)) * DATA.duration;
+};
+let dragging = false;
+svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); seek(tAtEvent(e)); });
+svg.addEventListener("pointerup", () => { dragging = false; });
+svg.addEventListener("pointermove", (e) => {
+  const t = tAtEvent(e);
+  if (t < 0 || t > DATA.duration) { svg.dispatchEvent(new Event("pointerleave")); return; }
+  if (dragging) seek(t);
+  hoverLine.setAttribute("x1", x(t)); hoverLine.setAttribute("x2", x(t));
+  hoverLine.setAttribute("visibility", "visible");
+  tip.innerHTML = `<div style="color:var(--text-secondary)">${fmtTime(t)}，${phaseAt(t)}</div>` +
+    DATA.models.map((m) => `<div class="row"><span class="sw" style="background:${m.color}"></span>${m.key}<b>${fmtGB(valueAt(m.series, t))} GB</b></div>`).join("");
+  tip.style.display = "block";
+  const tw = tip.offsetWidth;
+  tip.style.left = (e.clientX + 14 + tw > innerWidth ? e.clientX - tw - 14 : e.clientX + 14) + "px";
+  tip.style.top = e.clientY + 14 + "px";
+});
+svg.addEventListener("pointerleave", () => { tip.style.display = "none"; hoverLine && hoverLine.setAttribute("visibility", "hidden"); });
+
+new ResizeObserver(drawChart).observe(svg);
+</script>
+</body>
+</html>
