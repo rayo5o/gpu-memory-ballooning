@@ -55,3 +55,17 @@ fi
 git push -q origin "$head:refs/heads/main"
 git push -q origin --delete "$branch" 2>/dev/null || true
 echo "已合併 PR #$pr（fast-forward 到 $head）。"
+
+# 清分支，不讓用過的分支越疊越多：
+# 1. 這次合併的本機分支
+# 2. 遠端上「PR 已合併或關閉、而且沒有進行中 PR」的分支（例如關 PR 時忘了刪）
+# 還沒開 PR 的分支不動，那可能是有人正在做的工作
+if [ "$(git branch --show-current)" = "$branch" ]; then git switch -q main && git pull -q --ff-only || true; fi
+git branch -D "$branch" >/dev/null 2>&1 || true
+git fetch -q --prune origin
+for b in $(git branch -r --format='%(refname:lstrip=3)' | grep -vxE 'main|HEAD'); do
+  states=$(gh pr list --state all --head "$b" --json state --jq '[.[].state] | join(" ")')
+  if [ -n "$states" ] && ! echo "$states" | grep -q OPEN; then
+    git push -q origin --delete "$b" 2>/dev/null && echo "已清掉用完的分支 $b"
+  fi
+done

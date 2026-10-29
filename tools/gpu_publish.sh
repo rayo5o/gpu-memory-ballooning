@@ -54,11 +54,16 @@ git push -q origin "$branch"
 
 closes=""
 [ -n "$issue" ] && closes="Closes #$issue"
-pr_url=$(gh pr create --base main --head "$branch" \
+if ! pr_url=$(gh pr create --base main --head "$branch" \
   --title "實驗結果：$name（$status）" \
   --body "GPU4 自動執行的結果，放在 \`$result_dir\`。合併前請補完 \`summary.md\` 的白話摘要。
 
-$closes")
+$closes"); then
+  # PR 開不出來就把剛推的分支刪掉，不留下沒有 PR 的孤兒分支
+  git push -q origin --delete "$branch" || true
+  echo "錯誤：開結果 PR 失敗，已刪除分支 $branch" >&2
+  exit 1
+fi
 
 if [ -n "$issue" ]; then
   log=$(ls "$result_dir"/slurm-*.out 2>/dev/null | head -1 || true)

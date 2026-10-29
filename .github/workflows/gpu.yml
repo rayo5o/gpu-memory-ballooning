@@ -52,7 +52,8 @@ jobs:
         run: bash tools/gpu_run.sh "${{ steps.parse.outputs.script }}" "${{ steps.parse.outputs.result_dir }}"
 
       - name: 結果開成 PR，並回報到 issue
-        if: always() && steps.parse.outcome == 'success'
+        # 被取消就不發佈，避免留下半套結果
+        if: ${{ !cancelled() && steps.parse.outcome == 'success' }}
         env:
           JOB_STATE: ${{ steps.slurm.outcome }}
         run: bash tools/gpu_publish.sh "${{ steps.parse.outputs.name }}" "${{ steps.parse.outputs.result_dir }}"
