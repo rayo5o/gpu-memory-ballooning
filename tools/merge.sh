@@ -28,6 +28,20 @@ if [ -n "$failed" ]; then
   exit 1
 fi
 
+# CI 的結果可能是描述改過之前跑的，合併前再讀一次目前的描述。
+# Windows 上的 python3 可能是商店的空捷徑，所以挑第一個真的能執行的
+py=$(for c in python3 python py; do "$c" -c '' >/dev/null 2>&1 && echo "$c" && break; done || true)
+if [ -z "$py" ]; then
+  echo "不能合併：找不到能執行的 Python，沒辦法檢查 PR 描述。"
+  exit 1
+fi
+if ! body_check=$(gh pr view "$pr" --json body --jq .body | "$py" tools/check_repo.py --pr-body); then
+  echo "不能合併：PR #$pr 的描述沒通過檢查。"
+  echo "$body_check"
+  echo "到 PR 頁面編輯描述，修好再合併。"
+  exit 1
+fi
+
 # PR 用 Closes 連到的 issue，合併後會自動關閉，所以完成條件要先勾完
 unchecked=$(for n in $(gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences[].number'); do
   gh issue view "$n" --json body --jq .body | grep -E '^\s*- \[ \] ' | sed -E "s/^\s*- \[ \] /  #$n：/"

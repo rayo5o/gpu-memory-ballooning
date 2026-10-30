@@ -3,6 +3,8 @@ name: checks
 on:
   push:
   pull_request:
+    # 加上 edited：改 PR 描述也會重跑，才擋得到描述裡的署名
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 jobs:
@@ -20,6 +22,13 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: python3 tools/check_repo.py --range "$BASE" HEAD
+
+      - name: 檢查 PR 描述
+        if: github.event_name == 'pull_request'
+        env:
+          # 用環境變數傳，不直接把描述貼進指令，避免描述內容被當成指令執行
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "$PR_BODY" | python3 tools/check_repo.py --pr-body
 
       - name: 單元測試（只跑這次改到的資料夾）
         env:
