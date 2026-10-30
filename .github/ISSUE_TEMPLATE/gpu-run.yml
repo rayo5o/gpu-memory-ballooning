@@ -43,6 +43,7 @@ body:
     id: check
     attributes:
       label: 怎麼判斷跑成功
+      description: 用白話寫。同樣的條件要寫進實驗資料夾的 check.py，GPU4 跑完會執行它，沒通過就標成失敗
       placeholder: 例如所有請求都成功、results 裡有三次的 json
     validations:
       required: true
@@ -50,4 +51,11 @@ body:
     id: parent
     attributes:
       label: 對應的任務 issue
+      description: 任務要等這裡的結果檢查通過、合併後，才能以「完成」關閉
       placeholder: "#12"
+  - type: input
+    id: rerun
+    attributes:
+      label: 補跑哪一張
+      description: 補跑之前失敗的跑實驗 issue 時才填。這次成功並合併後，那張的失敗就不再擋任務完成
+      placeholder: "#47"

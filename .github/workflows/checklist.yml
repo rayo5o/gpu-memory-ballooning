@@ -1,12 +1,13 @@
 name: checklist
 
-# issue 以「完成」關閉時，完成條件還有沒勾的就重新打開並留言。
-# 以「不打算做」（not planned）關閉的不檢查：放棄的任務本來就不會勾完。
+# issue 以「完成」關閉時，完成條件還有沒勾的，或底下的實驗結果還不完整（見 tools/task_gate.py），
+# 就重新打開並留言。以「不打算做」（not planned）關閉的不檢查：放棄的任務本來就不會做完。
 on:
   issues:
     types: [closed]
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
@@ -19,9 +20,15 @@ jobs:
       # issue 內文經由環境變數傳入，不直接嵌進指令，避免內文被當成指令執行
       BODY: ${{ github.event.issue.body }}
     steps:
-      - name: 檢查完成條件
+      - uses: actions/checkout@v4
+
+      - name: 檢查完成條件與實驗結果
         run: |
           unchecked=$(printf '%s\n' "$BODY" | grep -E '^\s*- \[ \] ' | sed -E 's/^\s*- \[ \] /- /' || true)
-          if [ -z "$unchecked" ]; then echo "完成條件都勾了"; exit 0; fi
+          gate=$(python3 tools/task_gate.py "$ISSUE" || true)
+          if [ -z "$unchecked$gate" ]; then echo "完成條件都勾了，實驗結果也到齊"; exit 0; fi
+          msg="已重新打開，還不能算完成。"
+          [ -n "$unchecked" ] && msg=$(printf '%s\n\n下面的完成條件還沒勾。確認做到後把勾勾上，再關閉。\n\n%s' "$msg" "$unchecked")
+          [ -n "$gate" ] && msg=$(printf '%s\n\n底下的實驗結果還不完整：\n\n%s' "$msg" "$gate")
           gh issue reopen "$ISSUE" --repo "$GITHUB_REPOSITORY"
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf '已重新打開：下面的完成條件還沒勾。確認做到後把勾勾上，再關閉。\n\n%s\n\n不做了的話，關閉時選 Close as not planned。' "$unchecked")"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$(printf '%s\n\n不做了的話，關閉時選 Close as not planned。' "$msg")"

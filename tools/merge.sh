@@ -54,6 +54,17 @@ if [ -n "$unchecked" ]; then
   exit 1
 fi
 
+# 會關閉的任務底下，跑實驗的結果要全部回來、合併、而且沒有失敗（見 tools/task_gate.py）
+gate=$(for n in $(gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences[].number'); do
+  "$py" tools/task_gate.py "$n"
+done || true)
+if [ -n "$gate" ]; then
+  echo "不能合併：這個 PR 會關閉的任務，實驗結果還不完整。"
+  echo "$gate"
+  echo "結果到齊再合併。還沒到齊的話，PR 改寫 Refs #<編號>，不要寫 Closes。"
+  exit 1
+fi
+
 head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
 git fetch -q origin main "$branch"
