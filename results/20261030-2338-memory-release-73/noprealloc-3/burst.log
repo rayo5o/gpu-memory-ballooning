@@ -1,0 +1,51 @@
+[kvcached][INFO][2026-10-30 16:31:38][patch_base.py:98] Applying 16 patches for vllm
+INFO 10-30 16:31:41 [nixl_utils.py:32] Setting UCX_RCACHE_MAX_UNRELEASED to '1024' to avoid a rare memory leak in UCX when using NIXL.
+WARNING 10-30 16:31:41 [nixl_utils.py:62] NIXL is not available
+WARNING 10-30 16:31:41 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-10-30 16:31:41][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-10-30 16:31:41][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:41][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:41][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:41][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-10-30 16:31:42][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, model_runner_v2, kv_layout_v2, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, mamba_partial_tail
+Namespace(subparser='bench', bench_type='serve', dispatch_function=<function BenchmarkServingSubcommand.cmd at 0x76b51b9f53a0>, trust_remote_code=False, seed=0, num_prompts=400, dataset_name='random', no_stream=False, dataset_path=None, no_oversample=False, skip_chat_template=False, enable_multimodal_chat=False, disable_shuffle=False, custom_output_len=256, custom_ensure_client_side_data=False, spec_bench_output_len=256, spec_bench_category=None, sonnet_input_len=550, sonnet_output_len=150, sonnet_prefix_len=200, sharegpt_output_len=None, timed_trace_chunk_hash_size=16, timed_trace_sec_multiplier=1, timed_trace_label_timestamp='timestamp', timed_trace_label_input_length='input_length', timed_trace_label_output_length='output_length', timed_trace_label_hash_ids='hash_ids', blazedit_min_distance=0.0, blazedit_max_distance=1.0, asr_max_audio_len_sec=inf, asr_min_audio_len_sec=0.0, random_input_len=1024, random_output_len=256, random_range_ratio='0.0', random_prefix_len=0, random_batch_size=1, no_reranker=False, random_mm_base_items_per_request=1, random_mm_num_mm_items_range_ratio=0.0, random_mm_limit_mm_per_prompt={'image': 255, 'video': 1}, random_mm_bucket_config={(256, 256, 1): 0.5, (720, 1280, 1): 0.5, (720, 1280, 16): 0.0}, hf_subset=None, hf_split=None, hf_name=None, hf_output_len=None, bfcl_categories=None, prefix_repetition_prefix_len=256, prefix_repetition_suffix_len=256, prefix_repetition_num_prefixes=10, prefix_repetition_output_len=128, speed_bench_dataset_subset='qualitative', speed_bench_output_len=4096, speed_bench_category=None, label=None, backend='vllm', base_url=None, host='127.0.0.1', port=23012, endpoint='/v1/completions', header=None, max_concurrency=None, model='Qwen/Qwen2.5-1.5B-Instruct', input_len=None, output_len=None, tokenizer=None, tokenizer_mode='auto', use_beam_search=False, logprobs=None, request_rate=40.0, burstiness=1.0, probe_request_rate=0.0, disable_tqdm=False, num_warmups=0, profile=False, save_result=True, save_detailed=False, append_result=False, metadata=None, result_dir='/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/results/20261030-2338-memory-release-73/noprealloc-3', result_filename='burst.json', ignore_eos=True, self_timed=None, percentile_metrics=None, metric_percentiles='99', goodput=None, request_id_prefix='bench-0b638f10-', top_p=None, top_k=None, min_p=None, temperature=None, frequency_penalty=None, presence_penalty=None, repetition_penalty=None, served_model_name=None, lora_modules=None, lora_assignment='random', ramp_up_strategy=None, ramp_up_start_rps=None, ramp_up_end_rps=None, ready_check_timeout_sec=0, chat_template_kwargs=None, extra_body=None, skip_tokenizer_init=False, insecure=False, plot_timeline=False, timeline_itl_thresholds='25,50', plot_dataset_stats=False)
+INFO 10-30 16:31:42 [utils.py:90] Sampling input_len from [1024, 1024] and output_len from [256, 256]
+WARNING: vllm bench serve no longer sets temperature==0 (greedy) in requests by default. The default will be determined on the server side and can be model/API specific. For the old behavior, include --temperature=0.
+Starting initial single prompt test run...
+Skipping endpoint ready check.
+Starting main benchmark run...
+Traffic request rate: 40.0
+Burstiness factor: 1.0 (Poisson process)
+Maximum request concurrency: None
+  0%|          | 0/400 [00:00<?, ?it/s]  0%|          | 1/400 [00:03<20:08,  3.03s/it]  2%|▏         | 6/400 [00:03<02:34,  2.56it/s]  2%|▏         | 9/400 [00:03<02:11,  2.98it/s]  3%|▎         | 11/400 [00:04<01:45,  3.68it/s]  3%|▎         | 13/400 [00:04<01:23,  4.65it/s]  4%|▍         | 15/400 [00:04<01:20,  4.76it/s]  5%|▍         | 19/400 [00:04<00:51,  7.39it/s]  5%|▌         | 21/400 [00:06<02:05,  3.03it/s]  6%|▌         | 22/400 [00:07<02:08,  2.94it/s]  6%|▌         | 23/400 [00:07<01:53,  3.32it/s]  6%|▌         | 24/400 [00:07<01:43,  3.63it/s]  6%|▋         | 26/400 [00:07<01:17,  4.82it/s]  7%|▋         | 28/400 [00:07<01:14,  5.00it/s]  8%|▊         | 31/400 [00:08<00:48,  7.60it/s]  8%|▊         | 33/400 [00:08<00:39,  9.24it/s]  9%|▉         | 35/400 [00:08<00:34, 10.48it/s] 10%|▉         | 38/400 [00:08<00:28, 12.91it/s] 10%|█         | 40/400 [00:08<00:31, 11.43it/s] 11%|█         | 43/400 [00:08<00:26, 13.23it/s] 12%|█▏        | 46/400 [00:08<00:21, 16.17it/s] 12%|█▏        | 48/400 [00:09<00:22, 15.35it/s] 13%|█▎        | 53/400 [00:09<00:22, 15.61it/s] 14%|█▍        | 57/400 [00:09<00:17, 19.32it/s] 15%|█▌        | 61/400 [00:09<00:15, 22.40it/s] 16%|█▋        | 65/400 [00:09<00:13, 24.86it/s] 17%|█▋        | 69/400 [00:09<00:12, 27.06it/s] 18%|█▊        | 72/400 [00:10<00:13, 23.48it/s] 19%|█▉        | 75/400 [00:10<00:19, 17.01it/s] 20%|██        | 80/400 [00:10<00:14, 21.95it/s] 21%|██        | 84/400 [00:10<00:13, 24.28it/s] 22%|██▏       | 88/400 [00:10<00:11, 26.47it/s] 23%|██▎       | 92/400 [00:10<00:10, 28.21it/s] 24%|██▍       | 96/400 [00:11<00:10, 29.62it/s] 25%|██▌       | 100/400 [00:11<00:09, 30.59it/s] 26%|██▌       | 104/400 [00:11<00:10, 27.55it/s] 27%|██▋       | 107/400 [00:11<00:10, 26.89it/s] 28%|██▊       | 110/400 [00:11<00:12, 23.21it/s] 28%|██▊       | 113/400 [00:11<00:14, 20.38it/s] 29%|██▉       | 116/400 [00:11<00:13, 20.96it/s] 30%|██▉       | 119/400 [00:12<00:14, 18.84it/s] 30%|███       | 121/400 [00:12<00:15, 18.41it/s] 31%|███       | 123/400 [00:12<00:18, 15.35it/s] 32%|███▏      | 126/400 [00:12<00:15, 17.83it/s] 33%|███▎      | 131/400 [00:12<00:12, 21.85it/s] 34%|███▍      | 135/400 [00:12<00:10, 24.64it/s] 35%|███▍      | 139/400 [00:12<00:09, 26.88it/s] 36%|███▌      | 142/400 [00:13<00:09, 26.35it/s] 36%|███▋      | 145/400 [00:13<00:09, 26.01it/s] 37%|███▋      | 148/400 [00:13<00:09, 25.43it/s] 38%|███▊      | 151/400 [00:13<00:11, 21.70it/s] 41%|████      | 163/400 [00:13<00:05, 43.90it/s] 42%|████▏     | 169/400 [00:13<00:05, 42.03it/s] 47%|████▋     | 187/400 [00:13<00:02, 72.71it/s] 50%|█████     | 201/400 [00:14<00:02, 88.28it/s] 55%|█████▍    | 219/400 [00:14<00:01, 111.91it/s] 60%|█████▉    | 239/400 [00:14<00:01, 135.48it/s] 66%|██████▌   | 262/400 [00:14<00:00, 159.07it/s] 71%|███████   | 284/400 [00:14<00:00, 149.37it/s] 75%|███████▌  | 300/400 [00:14<00:00, 120.44it/s] 78%|███████▊  | 314/400 [00:14<00:00, 112.56it/s] 82%|████████▏ | 329/400 [00:14<00:00, 117.25it/s] 88%|████████▊ | 351/400 [00:15<00:00, 139.72it/s] 94%|█████████▍| 375/400 [00:15<00:00, 161.80it/s] 98%|█████████▊| 393/400 [00:15<00:00, 162.89it/s]100%|██████████| 400/400 [00:15<00:00, 26.16it/s] 
+tip: install termplotlib and gnuplot to plot the metrics
+============ Serving Benchmark Result ============
+Successful requests:                     400       
+Failed requests:                         0         
+Request rate configured (RPS):           40.00     
+Benchmark duration (s):                  15.29     
+Total input tokens:                      409600    
+Total generated tokens:                  102400    
+Request throughput (req/s):              26.16     
+Output token throughput (tok/s):         6697.84   
+Peak output token throughput (tok/s):    15837.00  
+Peak concurrent requests:                354.00    
+Total token throughput (tok/s):          33489.22  
+---------------Time to First Token----------------
+Mean TTFT (ms):                          841.96    
+Median TTFT (ms):                        343.04    
+P99 TTFT (ms):                           3281.65   
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          26.76     
+Median TPOT (ms):                        29.72     
+P99 TPOT (ms):                           37.45     
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           26.80     
+Median ITL (ms):                         13.26     
+P99 ITL (ms):                            64.59     
+==================================================
