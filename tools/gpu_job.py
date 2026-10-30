@@ -44,6 +44,9 @@ def main() -> None:
         sys.exit("錯誤：範本不能直接跑，請先複製成自己的實驗資料夾")
     if not (ROOT / script).is_file():
         sys.exit(f"錯誤：main 上沒有 {script}，請先把腳本合併進 main")
+    if not (ROOT / script).with_name("check.py").is_file():
+        sys.exit(f"錯誤：{m.group(1)} 沒有 check.py。把「怎麼判斷跑成功」寫成 check.py（見 experiments/_template/check.py），"
+                 "合併進 main 後重新貼上 needs-gpu-run 標籤")
 
     name = m.group(1)
     stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d-%H%M")

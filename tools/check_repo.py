@@ -119,6 +119,10 @@ def check_files(paths: list[Path]) -> None:
                 errors.append(f"{rel}：缺少 #SBATCH {flag}（{why}）")
         if "RESULT_DIR" not in text:
             errors.append(f"{rel}：輸出要寫到 $RESULT_DIR，runner 才收得到結果")
+    exp_dirs = {r.rsplit("/", 1)[0] for r in rels if re.fullmatch(r"experiments/[^/]+/[^/]+", r)}
+    for d in sorted(exp_dirs):
+        if (ROOT / d / "run.sbatch").exists() and not (ROOT / d / "check.py").exists():
+            errors.append(f"{d}：缺少 check.py（把「怎麼判斷跑成功」寫成程式，GPU4 跑完會執行，見 experiments/_template/check.py）")
 
     # 只看這次檢查範圍內的結果目錄
     result_dirs = {
@@ -136,7 +140,7 @@ def check_files(paths: list[Path]) -> None:
         if missing:
             errors.append(f"{rel}/summary.md：缺少小標 {'、'.join(missing)}")
         elif "（待補）" in text:
-            warnings.append(f"{rel}/summary.md：白話摘要還沒補")
+            errors.append(f"{rel}/summary.md：白話摘要還沒補完（還有「（待補）」）")
 
 
 def check_commits(base: str, head: str) -> None:

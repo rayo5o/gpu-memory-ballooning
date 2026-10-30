@@ -27,7 +27,7 @@ if [ ! -f "$result_dir/summary.md" ]; then
   cat > "$result_dir/summary.md" <<EOF
 # $name
 
-由 GPU4 自動執行（issue #${issue:-手動觸發}），狀態：$status。下面三段由認領的人補完，各 3 行以內。
+由 GPU4 自動執行（issue #${issue:-手動觸發}），狀態：$status（job 狀態見 job.txt，結果檢查見 check.txt）。下面三段由認領的人補完，各 3 行以內。
 
 ## 做了什麼
 
@@ -69,7 +69,14 @@ if [ -n "$issue" ]; then
   log=$(ls "$result_dir"/slurm-*.out 2>/dev/null | head -1 || true)
   tail_txt="（沒有 Slurm 輸出檔）"
   [ -n "$log" ] && tail_txt=$(tail -n 20 "$log")
+  check_txt=$(cat "$result_dir/check.txt" 2>/dev/null || echo "（沒有 check.txt）")
   gh issue comment "$issue" --body "實驗$status。結果的 PR：$pr_url
+
+Slurm job 狀態：\`$(cat "$result_dir/job.txt" 2>/dev/null)\`。結果檢查（check.py）：
+
+\`\`\`
+$check_txt
+\`\`\`
 
 Slurm 輸出的最後 20 行：
 
