@@ -5,6 +5,7 @@
 # 合併方式是 fast-forward：把已經通過 CI 的那筆 commit 原封不動推上 main，不讓 GitHub 重寫 commit。
 # GitHub 在伺服器上合併（不管哪種模式）都會把作者或提交者記成個人頁面的顯示名稱，
 # 這樣做才能讓歷史裡只出現 GitHub 帳號名。
+# 合併前會在每個 commit 訊息第一行補上「 (#PR 編號)」，從歷史就查得到每筆 commit 來自哪個 PR。
 set -euo pipefail
 pr=${1:?用法：bash tools/merge.sh <PR 編號>}
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
@@ -61,6 +62,55 @@ if [ -n "$bad" ]; then
   echo "$bad"
   echo "執行 git config user.name <你的 GitHub 帳號名>，再用 git rebase origin/main --exec 'git commit --amend --no-edit --reset-author' 重新提交，推上去等 CI。"
   exit 1
+fi
+
+# 補 PR 編號會產生新的 commit，提交者是執行本腳本的人，所以也要是帳號名
+me=$(git config user.name || true)
+if ! echo "$allowed" | grep -qxF "$me"; then
+  echo "不能合併：本機 git 的 user.name 是「$me」，不是 GitHub 帳號名。"
+  echo "執行 git config user.name <你的 GitHub 帳號名> 再試。"
+  exit 1
+fi
+if [ -n "$(git rev-list --merges "origin/main..$head")" ]; then
+  echo "不能合併：分支 $branch 裡有 merge commit。執行："
+  echo "  git switch $branch && git rebase origin/main && git push --force-with-lease"
+  exit 1
+fi
+
+# 第一行還沒有 PR 編號的 commit 就重新提交一次，作者、作者時間和內容都不變，只改訊息。
+# 新 commit 推回分支，等 CI 對它通過才快轉 main，main 上仍然只有通過 CI 的 commit
+missing=$(git log --format=%s "origin/main..$head" | grep -v "(#$pr)\$" || true)
+if [ -n "$missing" ]; then
+  tip=$(git rev-parse origin/main)
+  for c in $(git rev-list --reverse "origin/main..$head"); do
+    msg=$(git log -1 --format=%B "$c")
+    subject=$(printf '%s\n' "$msg" | sed -n 1p)
+    case "$subject" in
+      *"(#$pr)") ;;
+      *) msg=$(printf '%s (#%s)\n%s' "$subject" "$pr" "$(printf '%s\n' "$msg" | tail -n +2)") ;;
+    esac
+    tip=$(GIT_AUTHOR_NAME=$(git log -1 --format=%an "$c") \
+          GIT_AUTHOR_EMAIL=$(git log -1 --format=%ae "$c") \
+          GIT_AUTHOR_DATE=$(git log -1 --format=%ad --date=raw "$c") \
+          git commit-tree "$c^{tree}" -p "$tip" -m "$msg")
+  done
+  git push -q --force-with-lease="$branch:$head" origin "$tip:refs/heads/$branch"
+  echo "已在 commit 訊息補上 PR 編號，等 CI 對新的 commit 跑完（最多等 10 分鐘）..."
+  state=pending
+  for _ in $(seq 60); do
+    sleep 10
+    state=$(gh api "repos/$repo/commits/$tip/check-runs" --jq '
+      [.check_runs[] | select(.name == "repo-checks")]
+      | if length == 0 or any(.status != "completed") then "pending"
+        elif all(.conclusion == "success") then "success" else "failure" end')
+    [ "$state" = pending ] || break
+  done
+  if [ "$state" != success ]; then
+    [ "$state" = pending ] && echo "不能合併：CI 等了 10 分鐘還沒跑完，晚點再執行一次 bash tools/merge.sh $pr。" \
+                           || echo "不能合併：補上 PR 編號後 CI 沒過。用 gh pr checks $pr 看細節。"
+    exit 1
+  fi
+  head=$tip
 fi
 
 git push -q origin "$head:refs/heads/main"
