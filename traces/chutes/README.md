@@ -14,7 +14,7 @@ Chutes 平台一年的請求紀錄，61 億筆、45 個檔案，只有模型、�
 ## 怎麼跑
 
 ```bash
-pip install duckdb            # 另需 numpy、matplotlib
+pip install -r traces/chutes/requirements.txt   # duckdb、numpy、matplotlib
 python traces/chutes/fetch.py     # 下載第 0 個檔案的三個欄位，約 900 MB，存在 traces/chutes/data/（不進 repo）
 python traces/chutes/analyze.py   # 約 1 到 2 分鐘，輸出 figures/ 的 3 張圖和 summary.json
 ```

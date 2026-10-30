@@ -37,8 +37,11 @@ jobs:
           if [ -z "$BASE" ] || [ "${BASE//0/}" = "" ]; then BASE=$(git merge-base origin/main HEAD); fi
           dirs=$(git diff --name-only "$BASE" HEAD | cut -d/ -f1 | sort -u)
           targets=""
-          for d in $dirs; do ls "$d"/test_*.py >/dev/null 2>&1 && targets="$targets $d"; done
+          # 子資料夾裡的測試也算：pytest 跑頂層資料夾時本來就會往下收集
+          for d in $dirs; do [ -d "$d" ] && [ -n "$(find "$d" -name 'test_*.py' -print -quit)" ] && targets="$targets $d"; done
           if [ -z "$targets" ]; then echo "這次沒有改到有測試的資料夾，略過"; exit 0; fi
           pip install -q pytest
           [ -f requirements.txt ] && pip install -q -r requirements.txt
+          # 需要額外套件的資料夾自己放 requirements.txt，CI 一併裝上，而不是跳過不測
+          for r in $(find $targets -name requirements.txt); do pip install -q -r "$r"; done
           python3 -m pytest -q $targets
