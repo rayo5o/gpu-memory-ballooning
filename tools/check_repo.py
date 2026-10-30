@@ -26,7 +26,24 @@ AGENTS_MAX_LINES = 150
 # 用編碼值在執行時組出來，原始碼裡不出現符號本身，不然這支程式會檢查到自己
 _RANGES = [(0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B50, 0x2B55), (0xFE0F, 0xFE0F)]
 EMOJI = re.compile("[" + "".join(f"{chr(a)}-{chr(b)}" for a, b in _RANGES) + "]")
-ATTRIBUTION = re.compile(r"(?im)^\s*(co-authored-by|signed-off-by)\s*:|generated (with|by)")
+# 本專案不需要任何 AI 聲明，所以把 AI 當成作者的寫法一律擋下。
+# 只提到工具名稱不擋（例如「更新 CLAUDE.md」「改用 Gemini 審查」），要搭配署名的說法才算
+_AI = (r"(?<![a-z])(ai|claude|anthropic|chatgpt|gpt-?\d\w*|openai|copilot|gemini|cursor|codex"
+       r"|windsurf|devin|aider|llm)(?![a-z])")
+ATTRIBUTION = re.compile("|".join([
+    # 署名行：Co-Authored-By:、Signed-off-by:、Assisted-by: 這類 xxx-by: 開頭的行
+    r"^\s*[a-z]+(-[a-z]+)*-by\s*:",
+    # 英文：Generated with Claude Code、Made with Cursor、Written by Gemini
+    rf"\b(generated|created|made|written|built|produced|authored|assisted|powered|coded)"
+    rf"\s+(with|by|using|via|in|from)\b[^\n]{{0,40}}?{_AI}",
+    r"(?<![a-z])ai[- ](generated|assisted|written)",
+    # AI 工具的對話或產品連結
+    r"claude\.ai/(code|chat|share)|claude\.com/claude-code|chatgpt\.com/(share|c)/"
+    r"|chat\.openai\.com|gemini\.google\.com/(share|app)|g\.co/gemini|copilot\.microsoft\.com",
+    # 中文：由 Claude 產生、使用 ChatGPT 生成、Copilot 協助撰寫
+    rf"(由|用|使用|透過|藉由|借助)\s*{_AI}[^\n，。；：]{{0,15}}?(產生|生成|撰寫|寫成|寫的|完成|協助|輔助|代寫)",
+    rf"{_AI}\s*(產生|生成|撰寫|協助|輔助|代寫)",
+]), re.IGNORECASE | re.MULTILINE)
 SUMMARY_HEADINGS = ("做了什麼", "結果", "代表什麼")
 
 errors: list[str] = []
