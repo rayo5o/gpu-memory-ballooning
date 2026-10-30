@@ -58,6 +58,16 @@ Moore–Hodgson 先依 deadline 排序，逐筆加入；如果來不及完成，
 
 `policy="fcfs"` 是先到先服務、`"edf"` 是 deadline 優先、`"spt"` 是短工作優先，作為對照；這三者保留所有已到達請求，即使預計超時。跨模型分組與對應 GPU 由 #15 負責。
 
+## 接到引擎：休眠與喚醒
+
+`scheduler/runtime.py` 只決定，不啟動 vLLM。`power_plan` 把放置結果分成四種：已在目標卡上的模型要醒、放不下的要睡、同一組分片有人放不下就整組睡、建議搬卡但權重還沒搬的先記下來、不假裝搬完。`GpuQueue.dispatch` 每張卡呼叫一次 `schedule_requests`，本輪選中的請求移出佇列，沒選中的留下並寫進 `events`。`VllmEngine` 對已經開好的伺服器送 `POST /sleep?level=1` 和 `POST /wake_up`。
+
+```bash
+python -m unittest scheduler.test_runtime -v
+```
+
+4 張卡上跑完一份流量仍是 [#15](https://github.com/rayo5o/gpu-memory-ballooning/issues/15) 的完成條件，要等流量檔，而且送 job 前要先說要用幾張卡、跑多久。
+
 ## 邊界與下一步
 
 - 最佳性只適用當下已到達、固定成本、單一序列資源的快照；不保證未知未來、批次並行、實際 GPU 干擾下全域最佳。

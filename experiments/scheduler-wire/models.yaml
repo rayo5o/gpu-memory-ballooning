@@ -1,0 +1,14 @@
+# 4 張卡各開一個小模型和一個大模型。kvcached 讓同一張卡上的模型互借記憶體。
+# extra_args 打開 vLLM 的休眠模式。休眠網址還要環境變數 VLLM_SERVER_DEV_MODE=1，由 run.sbatch 設定。
+mode: kvcached
+max_model_len: 2048
+
+models:
+  - {name: small-0, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-1, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-2, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-3, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
