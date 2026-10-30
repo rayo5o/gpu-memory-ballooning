@@ -25,3 +25,4 @@ python3 plots/make_all.py
 | smoke-test | `ttft_by_phase.png` | 單獨壓與一起壓時，第一個字出現前的平均等待時間 |
 | launch-check | `startup_memory.png` | 剛開好時 8 個模型合計佔用的記憶體，kvcached 對 fixed |
 | launch-check | `startup_time.png` | 8 個模型全部就緒的時間，kvcached 對 fixed |
+| wake-latency | `wake_vs_cold.png` | 四種大小的模型休眠後喚醒、從零啟動各要幾秒 |

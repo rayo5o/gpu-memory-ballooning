@@ -57,3 +57,24 @@ def test_load_launch_check(tmp_path):
     assert rows[0] == {"mode": "kvcached", "round": 1, "startup_s": 62.4, "mem_gb": pytest.approx(7.184)}
     # 沒有 mem.csv 的那輪記憶體是 None，不是 0
     assert rows[1]["mem_gb"] is None
+
+
+def test_load_wake_latency(tmp_path):
+    (tmp_path / "wake.csv").write_text(
+        "model,method,run,total_s,ready_s,sleep_s,mem_sleep_mib,mem_mib\n"
+        "7B,cold,0,43.2,43.1,,,28990\n"
+        "7B,wake,1,0.66,0.64,14.7,2162,29044\n"
+        "7B,cold,1,29.9,29.9,,,29762\n"
+        "0.5B,cold,0,37.8,37.8,,,29794\n"
+        "0.5B,wake,1,0.16,0.15,1.1,1220,29798\n"
+        "0.5B,wake,2,0.17,0.15,0.07,1220,29798\n"
+        "0.5B,cold,1,26.2,26.1,,,29950\n",
+        encoding="utf-8",
+    )
+    rows = data.load_wake_latency(tmp_path)
+    # 照參數量排，不是照字母或出現順序
+    assert [r["model"] for r in rows] == ["0.5B", "7B"]
+    # run=0 暖機不算
+    assert rows[0]["wake_s"] == [0.16, 0.17]
+    assert rows[0]["cold_s"] == [26.2]
+    assert rows[1]["mem_sleep_gb"] == pytest.approx(2.162)

@@ -140,6 +140,31 @@ def plot_launch_check(result_dir: Path, out_dir: Path) -> list[Path]:
     return made
 
 
+def plot_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
+    rows = data.load_wake_latency(result_dir)
+    xs = range(len(rows))
+    # 兩種時間差上百倍，放同一個軸會看不到喚醒，所以分左右兩張，各自的 y 軸
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+    for ax, color, field, title in (
+        (axes[0], SERIES[0], "wake_s", "休眠後喚醒到能回應"),
+        (axes[1], SERIES[1], "cold_s", "從零啟動到能回應（對照組）"),
+    ):
+        means = [sum(r[field]) / len(r[field]) for r in rows]
+        bars = ax.bar(xs, means, 0.6, color=color)
+        bar_labels(ax, bars, "{:.2f} 秒" if field == "wake_s" else "{:.1f} 秒")
+        # 每一次的量測畫成小點，看得出 5 次之間差多少
+        for x, r in zip(xs, rows):
+            ax.scatter([x] * len(r[field]), r[field], s=10, color=TEXT, zorder=3, linewidths=0)
+        ax.set_xticks(xs, [r["model"] for r in rows])
+        ax.grid(axis="x", visible=False)
+        ax.set_xlabel("模型參數量")
+        ax.set_ylabel("秒（5 次平均，黑點是每一次）")
+        ax.set_title(title, loc="left", fontsize=11)
+    ratio = [sum(r["cold_s"]) / sum(r["wake_s"]) * len(r["wake_s"]) / len(r["cold_s"]) for r in rows]
+    fig.suptitle(f"喚醒比從零啟動快 {min(ratio):.0f} 到 {max(ratio):.0f} 倍", x=0.02, ha="left", color=TEXT)
+    return [save(fig, out_dir / "wake_vs_cold.png")]
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -155,6 +180,7 @@ def save(fig, path: Path) -> Path:
 PLOTTERS = {
     "smoke-test": plot_smoke_test,
     "launch-check": plot_launch_check,
+    "wake-latency": plot_wake_latency,
 }
 
 

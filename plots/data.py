@@ -83,3 +83,18 @@ def load_launch_check(result_dir: Path) -> list[dict]:
                 "mem_gb": total / MIB_PER_GB if total is not None else None,
             })
     return rows
+
+
+def load_wake_latency(result_dir: Path) -> list[dict]:
+    """每種模型大小一筆：喚醒、從零啟動各次的秒數（不含 run=0 暖機），以及休眠中整張卡的記憶體。"""
+    sizes: dict[str, dict] = {}
+    with open(result_dir / "wake.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            s = sizes.setdefault(r["model"], {"model": r["model"], "wake_s": [], "cold_s": [], "mem_sleep_gb": None})
+            if r["run"] == "0" or not r["total_s"]:
+                continue
+            s[f"{r['method']}_s"].append(float(r["total_s"]))
+            if r["method"] == "wake" and r["mem_sleep_mib"]:
+                s["mem_sleep_gb"] = float(r["mem_sleep_mib"]) / MIB_PER_GB
+    # 照參數量排：0.5B、1.5B、3B、7B
+    return sorted(sizes.values(), key=lambda s: float(s["model"].rstrip("B")))
