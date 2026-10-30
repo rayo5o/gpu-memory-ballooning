@@ -10,7 +10,8 @@ set -euo pipefail
 pr=${1:?用法：bash tools/merge.sh <PR 編號>}
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
-checks=$(gh pr checks "$pr" --json name,bucket --jq '.[] | "\(.bucket) \(.name)"' 2>/dev/null || true)
+# merge-gate 由本腳本最後才標記，這裡先排除，不然永遠是「還在等」
+checks=$(gh pr checks "$pr" --json name,bucket --jq '.[] | select(.name != "merge-gate") | "\(.bucket) \(.name)"' 2>/dev/null || true)
 if [ -z "$checks" ]; then
   echo "不能合併：PR #$pr 還沒有 CI 結果。等 CI 跑完再試。"
   echo "如果是 GPU4 開的結果 PR，補完 summary.md 再 push 一次，CI 才會跑。"
@@ -127,6 +128,10 @@ if [ -n "$missing" ]; then
   head=$tip
 fi
 
+# main 的保護規則要求 merge-gate 通過，而只有本腳本會標記它。
+# 網頁上的合併按鈕因此一直停在「等待 merge-gate」，按不下去，所有合併都得經過上面的檢查
+gh api -X POST "repos/$repo/statuses/$head" -f state=success -f context=merge-gate \
+  -f description="已通過 tools/merge.sh 的檢查" >/dev/null
 git push -q origin "$head:refs/heads/main"
 git push -q origin --delete "$branch" 2>/dev/null || true
 echo "已合併 PR #$pr（fast-forward 到 $head）。"
