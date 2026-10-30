@@ -1,0 +1,59 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import data  # noqa: E402
+
+
+def test_experiment_name():
+    assert data.experiment_name(Path("20261030-0017-smoke-test-24")) == "smoke-test"
+    assert data.experiment_name(Path("20261030-0130-launch-check-37")) == "launch-check"
+    assert data.experiment_name(Path("notes")) is None
+
+
+def write_smoke(d: Path) -> None:
+    (d / "mem.csv").write_text("100.0,11, 500\n100.5,22, 800\n101.0,11, [N/A]\n101.5,11, 2000\n", encoding="utf-8")
+    (d / "phases.txt").write_text("100.0 idle1\n100.5 burstA\n101.5 end\n", encoding="utf-8")
+    (d / "server_A.log").write_text("(EngineCore pid=11) models--Qwen--Qwen2.5-0.5B-Instruct/x\n", encoding="utf-8")
+    (d / "server_B.log").write_text("(EngineCore pid=22) models--Qwen--Qwen2.5-1.5B-Instruct/y\n", encoding="utf-8")
+    for name, ttft in (("burstA", 29.0), ("burstB", 844.0), ("bothA", 880.0), ("bothB", 5604.0)):
+        (d / f"{name}.json").write_text(json.dumps({"mean_ttft_ms": ttft}), encoding="utf-8")
+
+
+def test_load_smoke_test(tmp_path):
+    write_smoke(tmp_path)
+    d = data.load_smoke_test(tmp_path)
+
+    a, b = d["series"]
+    assert (a["key"], a["name"]) == ("A", "Qwen2.5-0.5B-Instruct")
+    # [N/A] 要略過，時間從第一筆算起，MiB 換成 GB
+    assert a["t"] == [0.0, 1.5]
+    assert a["gb"] == [0.5, 2.0]
+    assert b["t"] == [0.5]
+    # 最後一個標記 end 只當結束時間，不算一個階段
+    assert [(p["name"], p["start"], p["end"]) for p in d["phases"]] == [("idle1", 0.0, 0.5), ("burstA", 0.5, 1.5)]
+    assert d["phases"][1]["label"] == "只壓 A"
+    assert d["ttft"] == {("A", "alone"): 29.0, ("A", "both"): 880.0, ("B", "alone"): 844.0, ("B", "both"): 5604.0}
+
+
+def test_load_smoke_test_without_memory(tmp_path):
+    (tmp_path / "mem.csv").write_text("", encoding="utf-8")
+    with pytest.raises(ValueError):
+        data.load_smoke_test(tmp_path)
+
+
+def test_load_launch_check(tmp_path):
+    (tmp_path / "results.csv").write_text(
+        "mode,round,startup_s,answered,total\nkvcached,1,62.4,8,8\nfixed,1,86.5,8,8\n", encoding="utf-8"
+    )
+    (tmp_path / "kvcached-1").mkdir()
+    # 同一個 PID 出現兩次取較大值；[N/A] 略過
+    (tmp_path / "kvcached-1" / "mem.csv").write_text("11, 2486\n22, 4698\n11, 2400\n33, [N/A]\n", encoding="utf-8")
+
+    rows = data.load_launch_check(tmp_path)
+    assert rows[0] == {"mode": "kvcached", "round": 1, "startup_s": 62.4, "mem_gb": pytest.approx(7.184)}
+    # 沒有 mem.csv 的那輪記憶體是 None，不是 0
+    assert rows[1]["mem_gb"] is None

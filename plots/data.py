@@ -1,0 +1,85 @@
+"""從 results/ 讀出畫圖要用的數字。只用標準函式庫，CI 不裝 matplotlib 也能測。
+
+每種實驗一個 load_<實驗名稱> 函式，回傳畫圖需要的資料；畫法在 make_all.py。
+讀 mem.csv、phases.txt、server log 的方法跟記憶體看板共用 dashboard/make_replay.py。
+"""
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "dashboard"))
+import make_replay  # noqa: E402
+
+# 結果資料夾名稱：<日期>-<時間>-<實驗名稱>-<issue 編號>，例如 20261030-0017-smoke-test-24
+RESULT_NAME = re.compile(r"^\d{8}-\d{4}-(.+)-\d+$")
+
+# 跟現有 summary.md 一致：1 GB = 1000 MiB
+MIB_PER_GB = 1000
+
+
+def experiment_name(result_dir: Path) -> str | None:
+    m = RESULT_NAME.match(result_dir.name)
+    return m.group(1) if m else None
+
+
+def load_smoke_test(result_dir: Path) -> dict:
+    """記憶體曲線（每個模型一條）、階段區間、各階段的平均 TTFT。"""
+    mem = make_replay.read_mem(result_dir / "mem.csv")
+    if not mem:
+        raise ValueError(f"{result_dir / 'mem.csv'} 沒有可用的資料")
+    names = make_replay.model_names(result_dir)
+    t0 = min(r[0] for r in mem)
+
+    series: dict[str, dict] = {}
+    for t, pid, mib, _ in sorted(mem):
+        info = names.get(pid, {"key": f"PID {pid}", "name": ""})
+        s = series.setdefault(info["key"], {"key": info["key"], "name": info["name"], "t": [], "gb": []})
+        s["t"].append(t - t0)
+        s["gb"].append(mib / MIB_PER_GB)
+
+    marks = make_replay.read_phases(result_dir / "phases.txt")
+    phases = [
+        {"name": n, "label": make_replay.phase_label(n), "start": t - t0, "end": marks[i + 1][0] - t0}
+        for i, (t, n) in enumerate(marks[:-1])
+    ]
+
+    # burstA.json 是只壓 A，bothA.json 是 A、B 一起壓時 A 的數字，B 同理
+    ttft = {}
+    for model in ("A", "B"):
+        for phase, prefix in (("alone", "burst"), ("both", "both")):
+            path = result_dir / f"{prefix}{model}.json"
+            if path.exists():
+                ttft[(model, phase)] = json.loads(path.read_text(encoding="utf-8"))["mean_ttft_ms"]
+
+    return {"series": sorted(series.values(), key=lambda s: s["key"]), "phases": phases, "ttft": ttft}
+
+
+def read_snapshot(path: Path) -> dict[int, float]:
+    """mem.csv 只有「PID, MiB」兩欄的版本（某一刻的快照），回傳 {PID: MiB}。"""
+    found = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        try:
+            pid, mib = int(parts[-2]), float(parts[-1])
+        except (IndexError, ValueError):
+            continue  # 空行或 [N/A]
+        found[pid] = max(mib, found.get(pid, 0.0))
+    return found
+
+
+def load_launch_check(result_dir: Path) -> list[dict]:
+    """每輪一筆：模式、輪次、全部就緒秒數、剛開好時 8 個模型合計記憶體。"""
+    rows = []
+    with open(result_dir / "results.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            mem_path = result_dir / f"{r['mode']}-{r['round']}" / "mem.csv"
+            total = sum(read_snapshot(mem_path).values()) if mem_path.exists() else None
+            rows.append({
+                "mode": r["mode"],
+                "round": int(r["round"]),
+                "startup_s": float(r["startup_s"]),
+                "mem_gb": total / MIB_PER_GB if total is not None else None,
+            })
+    return rows
