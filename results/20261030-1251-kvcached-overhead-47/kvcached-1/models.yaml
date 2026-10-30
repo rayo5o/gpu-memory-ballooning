@@ -1,0 +1,8 @@
+# kvcached-overhead 用的模型設定。run.sbatch 每輪會改掉 mode，並把 gpu 換成 Slurm 分到的那張卡。
+# fixed 模式下兩個模型各固定切 45%（對照組）；kvcached 模式不看 gpu_memory_utilization，記憶體隨用隨配
+mode: kvcached
+max_model_len: 4096
+
+models:
+  - {name: small, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.45}
+  - {name: large, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.45}
