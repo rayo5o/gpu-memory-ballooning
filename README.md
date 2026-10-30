@@ -54,6 +54,9 @@ GPU4 會自動執行，跑完把結果貼回那張 issue。
 排程與流量重播的第一版介面、測試與交接方式，見 [整合說明](docs/scheduler-replay-integration.md)。
 其中 [scheduler/](scheduler/README.md) 是不用 GPU 的決策程式，[replay/](replay/README.md) 是按時間送出請求與記錄延遲的工具。
 
+論文第 6 節與作者公開排程程式的逐項比對，見 [論文與程式差異](docs/論文與程式差異.md)，
+包含固定版本的檔案行號、可重現的 CPU 核對，以及接到真實服務前要確認的限制。
+
 - S. Yu et al., "Prism: Cost-Efficient Multi-LLM Serving via GPU Memory Ballooning," OSDI 2026. https://www.usenix.org/conference/osdi26/presentation/yu-shan
 - kvcached（論文開源的記憶體氣球程式）：https://github.com/ovg-project/kvcached
 - 作者公開的完整系統：https://github.com/Multi-LLM/prism-research

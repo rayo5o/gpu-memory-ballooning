@@ -1,0 +1,295 @@
+{
+  "upstream_revision": "595ec1f170e75a43897a7a2ad58ac5a9820aa2e8",
+  "paper_sha256": "b2af6f908a07adbb037c0dc14ccebfa51b7635c2ec614f1a0d39d8eea4017347",
+  "method": "pinned original class AST; mocked clock/requests/queues/GPU-memory query; no GPU or server",
+  "document_source_links_checked": 50,
+  "source_manifest": {
+    "README.md": {
+      "sha256": "bce885eba7d56c6db41bdceec2643ff7d8436f316a839512b853ed9b515e4718",
+      "lines": 304
+    },
+    "python/sglang/multi_model/multi_model_server.py": {
+      "sha256": "a3fb5c92b3651e2232970e84c8be14d7f9bfa93261925837ce7a7168bc3288e7",
+      "lines": 1184
+    },
+    "python/sglang/multi_model/multi_model_server_args.py": {
+      "sha256": "c4683c063ff942a49932a231e4f113381778763b4002b8c70360db5d04134073",
+      "lines": 976
+    },
+    "python/sglang/multi_model/request_handler_worker_pool.py": {
+      "sha256": "bc80d91dc83c63f9b831ebd0475030268d3a8e89764d50c71993f2c0fd14b6f3",
+      "lines": 832
+    },
+    "python/sglang/multi_model/scheduling/action.py": {
+      "sha256": "69d684e48486f599c8b44a1e5b3209937d78322dff112e6ba9d05edc535639cc",
+      "lines": 147
+    },
+    "python/sglang/multi_model/scheduling/controller_global.py": {
+      "sha256": "091daaa1ba498ec55607afc13504c1c92c4351e53b1e53d9e447793d29af2510",
+      "lines": 585
+    },
+    "python/sglang/multi_model/scheduling/gpu/gpu_scheduler.py": {
+      "sha256": "beb8252c97fd9a2bb68ff99a7f4fe239f14fd7db47a1cc9db7824e4c19496412",
+      "lines": 485
+    },
+    "python/sglang/multi_model/scheduling/gpu/request_queue.py": {
+      "sha256": "58e0aa54b757a18a5125c774e61a575076343b1360ef08da2a8776b656463d95",
+      "lines": 235
+    },
+    "python/sglang/multi_model/scheduling/gpu/resource_manager.py": {
+      "sha256": "560a0c328348f26a4f47d1916b662b6ac93a90498c714fc0fd2d6457b4fe1fd7",
+      "lines": 162
+    },
+    "python/sglang/multi_model/scheduling/gpu/worker_pool.py": {
+      "sha256": "fb2c4fda8b2d2f1ccb7a6732d96978f49ec67e99a2cafbc4e6ef7e6172bcfd9f",
+      "lines": 190
+    },
+    "python/sglang/multi_model/scheduling/model_queue_tracker.py": {
+      "sha256": "5d36424e86e2a30f03a570e0e4ff6692516913ee46ef140349ab321a69d3fab9",
+      "lines": 324
+    },
+    "python/sglang/multi_model/scheduling/policy/simple_global.py": {
+      "sha256": "04b1adb4ef84a9c0329288f998e63b2fd79ec812b3b3543f624884a2883a64d1",
+      "lines": 950
+    },
+    "python/sglang/multi_model/scheduling/state.py": {
+      "sha256": "7f4c9899913f9593a018da722e895babf2337b6dd7c7a83d96194ca17562f277",
+      "lines": 60
+    },
+    "python/sglang/srt/managers/scheduler.py": {
+      "sha256": "42ab47437b85828c39ee1de53e0af5459a962d5c5a71c90c822fbd60271044ae",
+      "lines": 2143
+    }
+  },
+  "probes_passed": 14,
+  "observations": [
+    {
+      "id": "L01_priority_vs_deadline_subset",
+      "observed": {
+        "upstream_admitted": {
+          "m": [
+            "long",
+            "short-1",
+            "short-2"
+          ]
+        },
+        "optimal_subsets_at_now_0_speed_2048_tokens_per_second": [
+          [
+            "short-1",
+            "short-2"
+          ]
+        ]
+      },
+      "expected": {
+        "upstream_admitted": {
+          "m": [
+            "long",
+            "short-1",
+            "short-2"
+          ]
+        },
+        "optimal_subsets_at_now_0_speed_2048_tokens_per_second": [
+          [
+            "short-1",
+            "short-2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "L02_negative_available_memory",
+      "observed": {
+        "m": [
+          "r"
+        ]
+      },
+      "expected": {
+        "m": [
+          "r"
+        ]
+      }
+    },
+    {
+      "id": "L03_backend_threshold_boundary",
+      "observed": {
+        "backend_10": {
+          "m": [
+            "r"
+          ]
+        },
+        "backend_11": {}
+      },
+      "expected": {
+        "backend_10": {
+          "m": [
+            "r"
+          ]
+        },
+        "backend_11": {}
+      }
+    },
+    {
+      "id": "L04_backend_snapshot_not_a_batch_cap",
+      "observed": 20,
+      "expected": 20
+    },
+    {
+      "id": "L05_past_deadline_still_forwarded",
+      "observed": {
+        "m": [
+          "r"
+        ]
+      },
+      "expected": {
+        "m": [
+          "r"
+        ]
+      }
+    },
+    {
+      "id": "L06_fixed_prefill_cost_seconds",
+      "observed": [
+        0.2,
+        0.5,
+        2.0
+      ],
+      "expected": [
+        0.2,
+        0.5,
+        2.0
+      ]
+    },
+    {
+      "id": "L07_grouped_backend_dispatch",
+      "observed": [
+        "a1",
+        "a3",
+        "b2"
+      ],
+      "expected": [
+        "a1",
+        "a3",
+        "b2"
+      ]
+    },
+    {
+      "id": "G01_memory_per_outstanding_request",
+      "observed": {
+        "0": [
+          35.0,
+          2.0
+        ],
+        "1": [
+          15.0,
+          4.0
+        ]
+      },
+      "expected": {
+        "0": [
+          35.0,
+          2.0
+        ],
+        "1": [
+          15.0,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "G02_candidate_evaluation_appends_samples",
+      "observed": 2,
+      "expected": 2
+    },
+    {
+      "id": "G03_two_idle_gpus_count_unstable",
+      "observed": 1,
+      "expected": 1
+    },
+    {
+      "id": "G04_idle_eviction_without_pressure_input",
+      "observed": {
+        "0": [
+          "a"
+        ]
+      },
+      "expected": {
+        "0": [
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "G05_active_tp_instance_hits_assertion",
+      "observed": true,
+      "expected": true
+    },
+    {
+      "id": "G06_instance_index_used_as_source_gpu",
+      "observed": [
+        {
+          "type": "DeactivateAction",
+          "model": "a",
+          "instance_idx": 7,
+          "gpu_id": 7
+        },
+        {
+          "type": "ActivateAction",
+          "model": "a",
+          "instance_idx": 0,
+          "gpu_id": 0
+        }
+      ],
+      "expected": [
+        {
+          "type": "DeactivateAction",
+          "model": "a",
+          "instance_idx": 7,
+          "gpu_id": 7
+        },
+        {
+          "type": "ActivateAction",
+          "model": "a",
+          "instance_idx": 0,
+          "gpu_id": 0
+        }
+      ]
+    },
+    {
+      "id": "G07_violation_samples_and_mutable_history",
+      "observed": {
+        "one_poll": [
+          0,
+          0.0,
+          1
+        ],
+        "two_polls": [
+          0,
+          0.0,
+          2
+        ],
+        "after_same_object_budget_changes": [
+          2,
+          1.0,
+          2
+        ]
+      },
+      "expected": {
+        "one_poll": [
+          0,
+          0.0,
+          1
+        ],
+        "two_polls": [
+          0,
+          0.0,
+          2
+        ],
+        "after_same_object_budget_changes": [
+          2,
+          1.0,
+          2
+        ]
+      }
+    }
+  ]
+}
