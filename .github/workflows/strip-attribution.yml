@@ -1,0 +1,34 @@
+name: strip-attribution
+
+# issue、PR 的留言和 issue 內文沒有 CI 可以擋，送出後才檢查：有署名的行就自動刪掉。
+# 用 github.token 改的內容不會再觸發這個流程，不會無限循環
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # 內文經由環境變數傳入，不直接嵌進指令，避免內文被當成指令執行
+      BODY: ${{ github.event_name == 'issue_comment' && github.event.comment.body || github.event.issue.body }}
+      API_PATH: ${{ github.event_name == 'issue_comment' && format('issues/comments/{0}', github.event.comment.id) || format('issues/{0}', github.event.issue.number) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 刪掉署名行
+        run: |
+          printf '%s' "$BODY" > body.md
+          python3 tools/check_repo.py --strip < body.md > stripped.md
+          # GitHub 存的內文換行可能是 \r\n，比較前先去掉；$(...) 也會去掉結尾換行
+          if [ "$(tr -d '\r' < body.md)" = "$(cat stripped.md)" ]; then echo "沒有署名"; exit 0; fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/$API_PATH" -F body=@stripped.md >/dev/null
+          echo "已刪掉署名行"

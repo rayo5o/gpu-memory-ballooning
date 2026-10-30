@@ -86,7 +86,8 @@
 - commit 訊息用繁體中文，第一行是摘要，一次提交一件事
 - 作者名稱一律是 GitHub 帳號名：clone 的 `user.name` 設帳號名，`user.email` 用成員自己綁在 GitHub 的 email。
   不要求改 GitHub 顯示名稱。名字不一致時 `tools/merge.sh` 會拒絕合併
-- 禁止 `Co-Authored-By`、`Generated with`、`Signed-off-by` 等工具署名，PR 內文也不加。CI 會擋
+- 禁止 `Co-Authored-By`、`Generated with`、`Signed-off-by` 等工具署名，PR 內文、issue 內文和留言也不加。
+  CI 會擋 commit 和 PR；issue 和留言裡的署名行會被自動刪掉
 - 在 `main` 上時先開分支。做完開 PR，描述寫 `Closes #<編號>` 和三點白話摘要，不必等人審。
   完成條件還要等之後驗證（例如 GPU 結果）的，寫 `Refs #<編號>`，驗證完再關 issue
 - 合併只用 `bash tools/merge.sh <PR 編號>`：CI 沒過、還在跑、沒有結果都會拒絕。它把通過 CI 的 commit

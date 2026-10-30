@@ -10,6 +10,7 @@ CI 只檢查「這次改到的檔案」和「這次的 commit」，所以 main �
   python3 tools/check_repo.py --range "" HEAD    跟 main 比，推之前自己跑這個
   python3 tools/check_repo.py                    檢查整個 repo（維護者偶爾用）
   python3 tools/check_repo.py --pr-body          從標準輸入讀 PR 描述，檢查署名與表情符號（CI 和 merge.sh 用）
+  python3 tools/check_repo.py --strip            從標準輸入讀文字，刪掉署名行後印出（自動清理 issue 留言用）
 """
 import re
 import subprocess
@@ -157,9 +158,21 @@ def check_pr_body(body: str) -> None:
         errors.append("PR 描述裡有表情符號或圖示符號，請改成文字")
 
 
+def strip_attribution(text: str) -> str:
+    """刪掉有署名的行。署名前常有 --- 分隔線，刪完後留在結尾的分隔線和空行也一起刪。"""
+    lines = [line for line in text.splitlines() if not ATTRIBUTION.search(line)]
+    while lines and lines[-1].strip() in ("", "---", "***", "___"):
+        lines.pop()
+    return "\n".join(lines)
+
+
 def main() -> int:
     # Windows 主控台預設不是 UTF-8，中文訊息會變亂碼
     sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) >= 2 and sys.argv[1] == "--strip":
+        sys.stdin.reconfigure(encoding="utf-8")
+        print(strip_attribution(sys.stdin.read()), end="")
+        return 0
     if len(sys.argv) >= 2 and sys.argv[1] == "--pr-body":
         sys.stdin.reconfigure(encoding="utf-8")
         check_pr_body(sys.stdin.read())
