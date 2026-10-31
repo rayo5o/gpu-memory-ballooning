@@ -1,0 +1,71 @@
+"""啟動 router。
+
+用法：
+  python3 -m router --endpoints <launch.py 寫出的 endpoints.json> --policy paper --out-dir <輸出資料夾>
+router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指向 router），把它交給重播程式的 --endpoints。
+"""
+
+import argparse
+import asyncio
+import json
+from pathlib import Path
+
+from aiohttp import web
+
+from .policies import ModelSpec, make_policy
+from .server import Router
+
+GiB = 1024 ** 3
+
+# 權重大小與每個 token 的 KV 大小由 Qwen2.5 的 config 算出（bf16，層數 × KV head × head 維度 × K、V 兩份 × 2 bytes）。
+# prefill 速度是估計值，還沒在 RTX 5090 上量過，見 README
+MODEL_TABLE = {
+    "Qwen/Qwen2.5-0.5B-Instruct": (0.92 * GiB, 24 * 2 * 64 * 2 * 2, 40000),
+    "Qwen/Qwen2.5-1.5B-Instruct": (2.88 * GiB, 28 * 2 * 128 * 2 * 2, 20000),
+    "Qwen/Qwen2.5-3B-Instruct": (5.75 * GiB, 36 * 2 * 128 * 2 * 2, 10000),
+    "Qwen/Qwen2.5-7B-Instruct": (14.2 * GiB, 28 * 4 * 128 * 2 * 2, 5000),
+}
+
+
+def load_specs(endpoints: dict) -> tuple[list[ModelSpec], dict[str, str]]:
+    specs, backends = [], {}
+    for m in endpoints["models"]:
+        weight, kv, prefill = MODEL_TABLE[m["model"]]
+        specs.append(ModelSpec(m["name"], int(m["gpu"]), int(weight), kv, prefill))
+        backends[m["name"]] = m["url"]
+    return specs, backends
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--endpoints", type=Path, required=True)
+    ap.add_argument("--policy", choices=["paper", "author"], required=True)
+    ap.add_argument("--ttft-slo-s", type=float, default=2)
+    ap.add_argument("--port", type=int, default=18200)
+    ap.add_argument("--out-dir", type=Path, required=True)
+    args = ap.parse_args()
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    endpoints = json.loads(args.endpoints.read_text(encoding="utf-8"))
+    specs, backends = load_specs(endpoints)
+    routed = {"mode": f"router-{args.policy}", "models": [
+        {"name": s.name, "gpu": s.gpu, "url": f"http://127.0.0.1:{args.port}"} for s in specs]}
+    router = Router(make_policy(args.policy, specs, args.ttft_slo_s), backends, args.out_dir / "events.jsonl")
+    asyncio.run(serve(router, args.port, args.out_dir / "endpoints.json", routed))
+
+
+async def serve(router: Router, port: int, endpoints_out: Path, routed: dict) -> None:
+    runner = web.AppRunner(router.app())
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", port).start()
+    # 開始收請求後才寫 endpoints.json，外面看到這個檔就代表 router 已經就緒
+    endpoints_out.write_text(json.dumps(routed, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"router 就緒：{routed['mode']}，port {port}，{len(routed['models'])} 個模型", flush=True)
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
+
+
+if __name__ == "__main__":
+    main()
