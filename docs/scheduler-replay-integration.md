@@ -43,4 +43,4 @@ python -m pytest -q scheduler replay dashboard
 python -m scheduler
 ```
 
-CI（GitHub 自動檢查）原本就會在修改的頂層資料夾執行 `test_*.py`，因此第一版直接使用既有流程。GPU 驗證需在 PR 合併後另走 `/run`；本版不送 job、不宣稱 #12 已完整完成，也不解除仍依賴未合併程式的 blocked。
+CI（GitHub 自動檢查）會在修改的頂層資料夾執行 `test_*.py`。#12 的假伺服器與真實模型驗收狀態、使用步驟及結果入口，以 [replay README](../replay/README.md#狀態與來源) 為準。這項功能驗收不代表 #16 的正式效能比較已完成，也不自動解除其他任務的相依限制。

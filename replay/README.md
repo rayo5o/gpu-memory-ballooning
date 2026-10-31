@@ -82,7 +82,7 @@ TTFT 達標率分母為所有有 TTFT 目標的請求，**包含失敗與 overlo
 
 ## 狀態與來源
 
-本版包含真實 HTTP 假伺服器測試，以及[可重複執行的功能驗收](../experiments/replay-smoke/README.md)，核對同一份短流量在假伺服器與 GPU 真實模型上的完整結果。GPU 結果尚未回來前，#12 的完成條件仍保留未勾；這份功能驗收不取代正式效能實驗。
+筆電假伺服器與 GPU4 真實模型的功能驗收均已通過，#12 的完成條件已驗證。完整證據見 [GPU4 結果摘要](../results/20261031-1901-replay-smoke-90/summary.md)，可重跑的步驟與獨立檢查條件見 [replay-smoke 說明](../experiments/replay-smoke/README.md)。這份功能驗收不取代正式效能實驗。
 
 - [vLLM 客戶端計時與 SSE 參考](https://github.com/vllm-project/vllm/blob/f81a414faed63b576768487236f98ea5e655fc57/vllm/benchmarks/lib/endpoint_request_func.py)：研究生成片段、usage 與 TTFT 的介面；本專案自行實作。
 - [作者 trace 定義](https://github.com/Multi-LLM/prism-research/blob/595ec1f170e75a43897a7a2ad58ac5a9820aa2e8/benchmark/multi-model/trace.py)：用於別名與單位銜接。
