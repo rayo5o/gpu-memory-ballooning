@@ -1,0 +1,110 @@
+{
+  "backend": "gpu",
+  "rounds": [
+    {
+      "round": 1,
+      "exit_code": 0,
+      "servers_alive": true,
+      "model_ids": {
+        "small-0": [
+          "small-0"
+        ],
+        "large-0": [
+          "large-0"
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "exit_code": 0,
+      "servers_alive": true,
+      "model_ids": {
+        "small-0": [
+          "small-0"
+        ],
+        "large-0": [
+          "large-0"
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "exit_code": 0,
+      "servers_alive": true,
+      "model_ids": {
+        "small-0": [
+          "small-0"
+        ],
+        "large-0": [
+          "large-0"
+        ]
+      }
+    }
+  ],
+  "complete": true,
+  "slurm_job_id": "1515",
+  "models": [
+    {
+      "name": "small-0",
+      "source": "Qwen/Qwen2.5-0.5B-Instruct",
+      "resolved_path": "/work/ray/hf/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775",
+      "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "command": [
+        "/work/ray/vt-final/venv/bin/python",
+        "-m",
+        "vllm.entrypoints.openai.api_server",
+        "--model",
+        "/work/ray/hf/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "51500",
+        "--served-model-name",
+        "small-0",
+        "--gpu-memory-utilization",
+        "0.30",
+        "--max-model-len",
+        "1024",
+        "--max-num-seqs",
+        "16",
+        "--enforce-eager",
+        "--no-enable-prefix-caching"
+      ]
+    },
+    {
+      "name": "large-0",
+      "source": "Qwen/Qwen2.5-1.5B-Instruct",
+      "resolved_path": "/work/ray/hf/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "command": [
+        "/work/ray/vt-final/venv/bin/python",
+        "-m",
+        "vllm.entrypoints.openai.api_server",
+        "--model",
+        "/work/ray/hf/hub/models--Qwen--Qwen2.5-1.5B-Instruct/snapshots/989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "51501",
+        "--served-model-name",
+        "large-0",
+        "--gpu-memory-utilization",
+        "0.30",
+        "--max-model-len",
+        "1024",
+        "--max-num-seqs",
+        "16",
+        "--enforce-eager",
+        "--no-enable-prefix-caching"
+      ]
+    }
+  ],
+  "cuda_visible_devices": "0",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "torch": "2.13.0+cu130",
+    "cuda": "13.0",
+    "vllm": "0.30.0",
+    "driver_query": "GPU-a25618af-0770-0868-43f9-5049ed763628, NVIDIA GeForce RTX 5090, 595.91.07"
+  }
+}
