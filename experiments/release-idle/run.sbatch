@@ -6,6 +6,7 @@
 #   第 2 階段：還回去之後第二波壓測要重新借，延遲變多少
 # 兩種設定各 3 輪、順序交錯：control（只記錄，對照組）、release（閒置 30 秒自動還）。
 # 每輪：閒置 30 秒 → 第一波壓測 → 閒置 120 秒（第 30 秒左右觸發還記憶體）→ 第二波壓測 → 閒置 60 秒。
+# 壓測強度預設每秒 40 個；設 RATES="10 80" 可一次跑多種強度（見 experiments/release-load），資料夾名稱會加上 -r<強度>。
 # 輸出一律寫到 $RESULT_DIR（runner 會設定）。
 #SBATCH --job-name=vt-release-idle
 #SBATCH --partition=nvidia
@@ -30,6 +31,7 @@ IDLE_BEFORE=30
 IDLE_MID=120     # 兩波壓測之間；閒置 30 秒時觸發還記憶體，之後還有約 90 秒看效果
 IDLE_AFTER=60
 IDLE_TRIGGER=30
+RATES=${RATES:-40}
 any_failed=0
 
 snap() {  # $1 輸出資料夾 $2 時間點名稱：記一筆 PyTorch 自己回報的用量
@@ -42,12 +44,13 @@ snap() {  # $1 輸出資料夾 $2 時間點名稱：記一筆 PyTorch 自己回�
 bench() {  # $1 輸出資料夾 $2 結果名稱
   vllm bench serve --backend vllm --model "$MODEL" --port "$PORT" \
     --dataset-name random --random-input-len 1024 --random-output-len 256 --ignore-eos \
-    --num-prompts 400 --request-rate 40 \
+    --num-prompts 400 --request-rate "$RATE" \
     --save-result --result-dir "$1" --result-filename "$2.json" > "$1/$2.log" 2>&1 || any_failed=1
 }
 
-run_round() {  # $1 設定 $2 第幾輪
+run_round() {  # $1 設定 $2 第幾輪；壓測強度用全域的 RATE
   local out="$RESULT_DIR/$1-$2" server sampler watcher ok=0 mode
+  [ "$RATES" = 40 ] || out="$RESULT_DIR/$1-r$RATE-$2"
   mkdir -p "$out"
   local ipc="kvc_${SLURM_JOB_ID}_$1_$2"
   [ "$1" = release ] && mode=release || mode=observe
@@ -88,9 +91,11 @@ run_round() {  # $1 設定 $2 第幾輪
 }
 
 ORDERS=("control release" "release control" "control release")
-for round in 1 2 3; do
-  for arm in ${ORDERS[$((round - 1))]}; do
-    run_round "$arm" "$round"
+for RATE in $RATES; do
+  for round in 1 2 3; do
+    for arm in ${ORDERS[$((round - 1))]}; do
+      run_round "$arm" "$round"
+    done
   done
 done
 
