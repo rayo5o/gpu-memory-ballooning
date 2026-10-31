@@ -1,0 +1,16 @@
+# main-baseline 用的模型設定（issue #16 第一階段）：8 個模型擠在 2 張卡，每張卡 2 大 2 小，製造記憶體壓力。
+# 名稱對應 traces/real-4gpu.jsonl；*-0 與 *-3 放第 0 張、*-1 與 *-2 放第 1 張，兩張卡分到的請求量接近（529 對 583）。
+# run.sbatch 每輪會改掉 mode，並把 gpu 0、1 換成 Slurm 分到的兩張卡。
+# fixed 模式每個模型固定切 16%：高負載時 vLLM 會多用額度外約 2 GB（見 #7 的結果），4 個模型加總要留這段空間
+mode: kvcached
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.16}
+  - {name: small-0, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.16}
+  - {name: large-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.16}
+  - {name: small-3, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.16}
+  - {name: large-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.16}
+  - {name: small-1, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.16}
+  - {name: large-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.16}
+  - {name: small-2, model: Qwen/Qwen2.5-0.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.16}
