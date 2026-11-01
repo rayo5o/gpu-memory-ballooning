@@ -1,11 +1,11 @@
 # sim：模擬器
 
-對應 [#17](https://github.com/rayo5o/gpu-memory-ballooning/issues/17)。不用 GPU，用程式推算「更多張卡時四種做法會怎樣」。
+對應 [#17](https://github.com/rayo5o/gpu-memory-ballooning/issues/17)。不用 GPU，用程式推算「更多張卡時各做法會怎樣」，並試加 router 還沒做的跨卡搬移。
 先用 #16 的 4 卡結果校準，再推算到 32 張卡，跟論文的大規模實驗（§7.4、圖 9a：58 個模型、32 張 H100）對照。
 
 ```
 python3 -m sim calibrate       # 4 卡校準，約 10 秒
-python3 -m sim scale           # 推算到 32 張卡，132 次模擬
+python3 -m sim scale           # 推算到 32 張卡，165 次模擬，約 4 分鐘
 pip install matplotlib
 python3 sim/plot.py            # 畫圖
 python3 -m pytest -q sim       # 測試
@@ -23,7 +23,7 @@ python3 -m pytest -q sim       # 測試
   正在跑的請求要長大卻沒空間時，搶占最後加入的那個（丟掉它的 KV，之後重算），跟 vLLM 相同
 - **運算**：同一張卡上有工作的模型輪流跑一步。一步的時間 = 固定開銷 + 每個 decode 請求 0.05 毫秒 + prefill token 數 / prefill 速度
 
-四種做法的差別只在記憶體怎麼分、誰醒著：
+前四種做法跟 #16 相同，第五種是本模擬器的延伸。差別只在記憶體怎麼分、誰醒著、會不會搬卡：
 
 | 做法 | 記憶體 | 誰醒著 |
 |---|---|---|
@@ -31,8 +31,11 @@ python3 -m pytest -q sim       # 測試
 | `kvcached` | 同一張卡的模型共用剩下的空間 | 同上 |
 | `paper` | 共用 | 直接用 `router/policies.py` 的 `PaperPolicy`：Moore–Hodgson 挑請求、Algorithm 1 決定休眠 |
 | `author` | 共用 | 直接用 `router/policies.py` 的 `AuthorPolicy`：閒置 50 秒休眠、每個模型最多 10 個請求在等第一個字 |
+| `paper-migrate`（延伸） | 共用 | 同 `paper`，再加兩件 router 還沒做的事：照 Algorithm 1 的建議真的搬卡，以及喚醒時空間不夠就讓同卡閒置最久的模型休眠（讓位） |
 
 `paper`、`author` 跟 GPU 上實際跑的 router 是同一份決策程式，模擬器只負責讓時間前進、回報「第一個字出來了」「請求做完了」。
+
+`paper-migrate` 只搬手上沒有正在跑的請求的模型：醒著但閒置的先在原卡休眠；休眠中的權重本來就在主記憶體，直接改記到新卡，排隊的請求跟著搬，到新卡再喚醒。搬卡的代價就是那次喚醒的時間。搬移門檻沿用 router 的 0（新卡分數只要好一點就搬），沒有另外調。
 
 ## 參數從哪來
 
@@ -47,7 +50,8 @@ python3 -m pytest -q sim       # 測試
 ## 用之前要知道
 
 - 高負載時模擬的 TTFT 中位數比真實低約 30%（16 倍速 0.030 對 0.043 秒）：同卡模型搶 GPU 的程度被低估。達標比例不受影響，因為差距遠小於 2 秒目標
-- 沒有搬卡：Algorithm 1 建議搬卡時模型留在原卡，跟 router 相同。所以每張卡各自獨立，卡變多不會讓熱門模型分散到別張卡
+- `paper`、`author` 沒有搬卡：Algorithm 1 建議搬卡時模型留在原卡，跟 router 相同。所以每張卡各自獨立，卡變多不會讓熱門模型分散到別張卡
+- `paper-migrate` 不搬正在處理請求的模型，也沒有模擬搬移時 PCIe 或網路的頻寬競爭；真實系統搬一個忙碌的模型更複雜
 - 喚醒要等權重放得回卡上；放不下就等別的模型休眠或 KV 釋放。流量結束 300 秒後還沒做完的請求算未達標
 - 推算用的流量是把 `traces/real-4gpu.jsonl` 的 8 條模型流量各複製多份、時間錯開，不是新的真實流量；模型大小 0.5B 到 7B 混用，見 `workload.py`
 - 論文用 H100 80 GB、58 個模型（含 70B，用多卡張量平行），我們用 RTX 5090 32 GB、64 個 0.5B 到 7B 的模型，所以只比趨勢，不比數字

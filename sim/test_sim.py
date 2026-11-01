@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sim.engine import (  # noqa: E402
-    REQUEST_OVERHEAD_S, STEP_OVERHEAD_S, WAKE_S, GiB, ModelCfg, SimConfig, TraceReq, simulate, summarize,
+    REQUEST_OVERHEAD_S, STEP_OVERHEAD_S, WAKE_S, GiB, ModelCfg, SimConfig, Simulation, TraceReq, simulate, summarize,
 )
 from sim.workload import (  # noqa: E402
     LARGE, SMALL, calibration_models, fixed_kv_tokens, load_trace, scaled_models, scaled_trace,
@@ -111,3 +111,33 @@ def test_scaled_workload_shapes():
 def test_unknown_mode_is_rejected():
     with pytest.raises(ValueError):
         simulate(SimConfig("nope"), one_model(), [])
+
+
+def test_migrate_moves_idle_model_and_serves_it_on_new_gpu():
+    models = [ModelCfg("a", LARGE, 0, True), ModelCfg("b", SMALL, 1, True)]
+    sim = Simulation(SimConfig("paper-migrate"), models, [TraceReq("1", "a", 1.0, 100, 5)])
+    a = sim.models["a"]
+    sim._migrate(a, 1)
+    assert a.cfg.gpu == 1 and not a.awake
+    assert sim.policy.specs["a"].gpu == 1
+    assert a in sim.gpus[1].models and a not in sim.gpus[0].models
+    stats = sim.run()
+    assert stats.migrations == 1 and stats.wakes == 1
+    assert stats.outcomes[0].ttft_s >= WAKE_S[LARGE]
+
+
+def test_migrate_skips_awake_model_with_requests():
+    models = [ModelCfg("a", LARGE, 0, True), ModelCfg("b", SMALL, 1, True)]
+    sim = Simulation(SimConfig("paper-migrate"), models, [])
+    sim.models["a"].running.append(object())
+    sim._migrate(sim.models["a"], 1)
+    assert sim.models["a"].cfg.gpu == 0 and sim.stats.migrations == 0
+
+
+def test_paper_migrate_makes_room_instead_of_waiting():
+    # 跟 test_wake_waits_until_weights_fit 同樣三個 7B：author 要等 c 閒置 50 秒，paper-migrate 立刻讓 c 休眠
+    big = "Qwen/Qwen2.5-7B-Instruct"
+    models = [ModelCfg("a", big, 0, True), ModelCfg("c", big, 0, True), ModelCfg("b", big, 0, False)]
+    trace = [TraceReq("1", "a", 0.0, 100, 5), TraceReq("2", "b", 1.0, 100, 5)]
+    stats = simulate(SimConfig("paper-migrate"), models, trace)
+    assert stats.outcomes[1].ttft_s < 1

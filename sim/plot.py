@@ -16,6 +16,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "plots"))
 from make_all import MAIN_MODES, TEXT_MUTED, plt, save  # noqa: E402
 
+# 延伸做法接在主實驗四種之後，用預設配色的第 5 色
+SCALE_MODES = {**MAIN_MODES, "paper-migrate": ("#e87ba4", "v", "論文的排程＋搬卡（延伸）")}
+
 REAL = [ROOT / "results" / "20261101-0038-main-baseline-94" / "results.csv",
         ROOT / "results" / "20261101-0201-main-router-96" / "results.csv"]
 
@@ -74,7 +77,7 @@ def plot_scale() -> Path:
             if r["scenario"] == scenario:
                 by[(r["mode"], int(r["gpus"]))].append(float(r["ttft_slo_attainment"]) * 100)
         gpus = sorted({g for _, g in by})
-        for mode, (color, marker, label) in MAIN_MODES.items():
+        for mode, (color, marker, label) in SCALE_MODES.items():
             stats = [spread(by[(mode, g)]) for g in gpus]
             ax.errorbar(gpus, [m for m, _, _ in stats], yerr=[[lo for _, lo, _ in stats], [hi for _, _, hi in stats]],
                         color=color, marker=marker, ms=6, lw=2, capsize=3, label=label)

@@ -9,7 +9,7 @@
 import argparse
 
 from .engine import MODES
-from .runs import (MODELS_PER_GPU, OUT, PROPORTIONAL_GPUS, ROUND_LARGE_KV, SEEDS, SPEEDUPS, SWEEP_COPIES,
+from .runs import (CALIBRATION_MODES, MODELS_PER_GPU, OUT, PROPORTIONAL_GPUS, ROUND_LARGE_KV, SEEDS, SPEEDUPS, SWEEP_COPIES,
                    SWEEP_GPUS, calibrate_one, run_all, scale_one)
 
 
@@ -18,7 +18,7 @@ def main() -> None:
     ap.add_argument("what", choices=["calibrate", "scale"])
     args = ap.parse_args()
     if args.what == "calibrate":
-        jobs = [(m, r, s) for m in MODES for r in ROUND_LARGE_KV for s in SPEEDUPS]
+        jobs = [(m, r, s) for m in CALIBRATION_MODES for r in ROUND_LARGE_KV for s in SPEEDUPS]
         run_all(calibrate_one, jobs, OUT / "calibrate" / "results.csv")
     else:
         jobs = [("sweep", g, SWEEP_COPIES, seed, m) for g in SWEEP_GPUS for seed in SEEDS for m in MODES]

@@ -1,19 +1,23 @@
-"""離散事件模擬：多張卡、多個模型、四種做法（fixed、kvcached、paper、author）。
+"""離散事件模擬：多張卡、多個模型、五種做法（fixed、kvcached、paper、author、paper-migrate）。
 
 不碰 GPU。每張卡只模擬兩件事：
   記憶體  每個請求佔 (prompt + 已輸出) 個 token 的 KV cache，以 16 個 token 為一塊配置；放不下就排隊，
           正在跑的請求要長大卻沒空間時，搶占最後加入的那個（跟 vLLM 一樣丟掉 KV、之後重算）
   運算    同一張卡上有工作的模型輪流跑一步；一步的時間 = 固定開銷 + 每個 decode 請求的成本 + prefill token 數 / prefill 速度
 paper、author 直接用 router/policies.py 的決策程式，模擬器只負責讓時間前進、回報第一個字和請求結束。
+paper-migrate 是本模擬器的延伸：同樣用 PaperPolicy，但真的執行 Algorithm 1 建議的搬卡（router 還沒做），
+只搬手上沒有請求的模型：在原卡休眠、改記到新卡，下次有請求就在新卡喚醒。
+喚醒時空間不夠，先讓同卡閒置最久的模型休眠（讓位）。
 """
 
 import heapq
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import ceil
 
 from router.__main__ import MODEL_TABLE
 from router.policies import ModelSpec, Pending, make_policy
+from scheduler.runtime import GpuQueue
 
 GiB = 1024 ** 3
 BLOCK_TOKENS = 16  # vLLM 預設的 KV 區塊大小
@@ -35,7 +39,7 @@ WAKE_S = {
     "Qwen/Qwen2.5-3B-Instruct": 0.35,
     "Qwen/Qwen2.5-7B-Instruct": 0.66,
 }
-MODES = ("fixed", "kvcached", "paper", "author")
+MODES = ("fixed", "kvcached", "paper", "author", "paper-migrate")
 
 
 @dataclass(frozen=True)
@@ -121,6 +125,7 @@ class SimStats:
     sleeps: int = 0
     wakes: int = 0
     preemptions: int = 0
+    migrations: int = 0
 
 
 class Simulation:
@@ -144,12 +149,16 @@ class Simulation:
         self.seq = 0
         self.now = 0.0
         self.policy = None
-        if cfg.mode in ("paper", "author"):
+        if cfg.mode in ("paper", "author", "paper-migrate"):
             specs = [ModelSpec(m.cfg.name, m.cfg.gpu, int(m.weight_bytes), m.kv_bytes_per_token,
                                m.prefill_tokens_per_s) for m in self.models.values()]
-            self.policy = make_policy(cfg.mode, specs, cfg.ttft_slo_s)
+            self.policy = make_policy("paper" if cfg.mode == "paper-migrate" else cfg.mode, specs, cfg.ttft_slo_s)
             for m in self.models.values():
                 self.policy.awake[m.cfg.name] = m.awake
+            if cfg.mode == "paper-migrate":
+                # Algorithm 1 只看得到 policy.queues 裡的卡；搬卡後模型可能落到原本沒有它的卡
+                for g in self.gpus:
+                    self.policy.queues.setdefault(g, GpuQueue())
 
     # ---- 記憶體 ----
 
@@ -217,6 +226,10 @@ class Simulation:
         d = self.policy.decide(self.now)
         for name in d.sleep:
             self._sleep(self.models[name])
+        if self.cfg.mode == "paper-migrate":
+            for note in d.notes:
+                for name, _, dst in note.get("pending_migration", []):
+                    self._migrate(self.models[name], dst)
         gpus = set()
         for request_id in d.dispatch:
             r = self.trace_by_id[request_id]
@@ -239,6 +252,34 @@ class Simulation:
         self.stats.sleeps += 1
         self._try_wakes(gpu)
 
+    def _migrate(self, m: _Model, dst: int) -> None:
+        """搬到 dst。醒著且手上有請求的不搬（下一輪 Algorithm 1 還會再建議）；正在喚醒途中的也不搬。
+        醒著但閒置的：在原卡休眠再搬。休眠中（含排隊等喚醒）的：權重本來就在主記憶體，直接改記到新卡，
+        排隊中的請求跟著搬，到新卡再喚醒。"""
+        src = self.gpus[m.cfg.gpu]
+        name = m.cfg.name
+        waking = m in src.wake_queue
+        if m.running or (m.awake and not waking and (not m.ready or m.waiting or self.policy._busy(name))):
+            return
+        if waking:
+            src.wake_queue.remove(m)
+        elif m.awake:
+            m.awake = m.ready = False
+            self.stats.sleeps += 1
+            self.policy.awake[name] = False
+        queue = self.policy.queues[m.cfg.gpu]
+        moved = [r for r in queue.pending if r.model_id == name]
+        queue.pending = [r for r in queue.pending if r.model_id != name]
+        self.policy.queues[dst].pending.extend(moved)
+        src.models.remove(m)
+        self.gpus[dst].models.append(m)
+        m.cfg = replace(m.cfg, gpu=dst)
+        self.policy.specs[name] = replace(self.policy.specs[name], gpu=dst)
+        self.stats.migrations += 1
+        if m.waiting or moved:
+            self._wake(m)
+        self._try_wakes(src)
+
     def _wake(self, m: _Model) -> None:
         if m.awake:
             return
@@ -251,12 +292,28 @@ class Simulation:
         """權重要放得回卡上才喚醒；放不下就等別人的 KV 釋放或別人休眠。"""
         while gpu.wake_queue:
             m = gpu.wake_queue[0]
-            if self._free_bytes(gpu) < m.weight_bytes + self.cfg.model_overhead_bytes:
+            need = m.weight_bytes + self.cfg.model_overhead_bytes
+            if self.cfg.mode == "paper-migrate":
+                self._make_room(gpu, need)
+            if self._free_bytes(gpu) < need:
                 return
             gpu.wake_queue.popleft()
             m.awake = True
             self.stats.wakes += 1
             self._at(self.now + WAKE_S[m.cfg.hf_name], self._wake_done, m)
+
+    def _make_room(self, gpu: _Gpu, need: float) -> None:
+        """paper-migrate 的讓位：空間不夠時，讓這張卡上手上沒有請求、最久沒收到請求的模型先休眠。
+        只搬不讓位的話，搬過去的模型醒來時常常等不到空間（見 out/scale/summary.md）。"""
+        idle = sorted((o for o in gpu.models if o.ready and not o.running and not o.waiting
+                       and not self.policy._busy(o.cfg.name)),
+                      key=lambda o: self.policy.last_arrival[o.cfg.name])
+        for o in idle:
+            if self._free_bytes(gpu) >= need:
+                return
+            o.awake = o.ready = False
+            self.policy.awake[o.cfg.name] = False
+            self.stats.sleeps += 1
 
     def _wake_done(self, m: _Model) -> None:
         m.ready = True
@@ -369,4 +426,5 @@ def summarize(stats: SimStats, ttft_slo_s: float) -> dict:
         "sleeps": stats.sleeps,
         "wakes": stats.wakes,
         "preemptions": stats.preemptions,
+        "migrations": stats.migrations,
     }

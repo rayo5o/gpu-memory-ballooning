@@ -5,13 +5,15 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .engine import MODES, SimConfig, simulate, summarize
+from .engine import SimConfig, simulate, summarize
 from .workload import calibration_models, load_trace, scaled_models, scaled_trace
 
 OUT = Path(__file__).resolve().parent / "out"
 SPEEDUPS = (2, 4, 8, 16)  # 跟 #16 相同
 # #16 三輪的 fixed 大模型 KV 容量（vLLM 啟動紀錄）：第 1 輪 18,128 個 token，第 2、3 輪 44,016 個
 ROUND_LARGE_KV = {1: 18_128, 2: 44_016, 3: 44_016}
+# 校準只跑 #16 真實跑過的四種做法；paper-migrate 是延伸，沒有真實結果可對照
+CALIBRATION_MODES = ("fixed", "kvcached", "paper", "author")
 SEEDS = (1, 2, 3)
 SCALE_SPEEDUP = 8
 SWEEP_COPIES = 8  # 8 條流量 × 8 份 = 64 個模型，接近論文大規模實驗的 58 個
