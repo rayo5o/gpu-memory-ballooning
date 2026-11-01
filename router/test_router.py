@@ -7,7 +7,7 @@ import aiohttp
 from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from router.policies import AuthorPolicy, ModelSpec, PaperPolicy, Pending  # noqa: E402
+from router.policies import AuthorPolicy, MemoryBudget, ModelSpec, NaivePolicy, PaperPolicy, Pending  # noqa: E402
 from router.server import Router  # noqa: E402
 
 GiB = 1024 ** 3
@@ -127,3 +127,106 @@ def test_router_streams_and_wakes_through_fake_backend(tmp_path):
     wake = next(e for e in events if e["event"] == "wake")
     assert wake["model"] == "small-0" and wake["ok"]
     assert any(e["event"] == "dispatch" for e in events)
+
+
+# 超賣（#100）：一張卡 3 個模型，每個權重 10 GiB、開銷 1 GiB，卡上只放得下 2 個
+OVER = [ModelSpec("a", 0, 10 * GiB, 28672, 2048), ModelSpec("b", 0, 10 * GiB, 28672, 2048),
+        ModelSpec("c", 0, 10 * GiB, 28672, 2048)]
+BUDGET = MemoryBudget(usable_bytes=22 * GiB, overhead_bytes=1 * GiB)
+
+
+def asleep(policy):
+    for name in policy.awake:
+        policy.awake[name] = False
+    return policy
+
+
+def test_naive_sends_everything_in_arrival_order():
+    n = NaivePolicy(SPECS, 2)
+    n.arrive(Pending("x", "large-0", 0, 10, 10))
+    n.arrive(Pending("y", "small-0", 0.1, 10, 10))
+    d = n.decide(100)
+    assert d.dispatch == ["x", "y"] and d.sleep == [] and d.wake == []
+
+
+def test_budget_wakes_only_in_decide_and_evicts_least_recent_idle():
+    n = asleep(NaivePolicy(OVER, 2, BUDGET))
+    assert n.arrive(Pending("r1", "a", 1, 10, 10)) == []  # 有預算時不在 arrive 喚醒
+    n.arrive(Pending("r2", "b", 2, 10, 10))
+    d = n.decide(2)
+    assert d.wake == ["a", "b"] and d.sleep == []
+    for model in ("a", "b"):
+        n.finished(model, got_first_token=False)
+    n.arrive(Pending("r3", "c", 3, 10, 10))
+    d = n.decide(3)
+    # a 最久沒收到請求，讓位給 c
+    assert d.sleep == ["a"] and d.wake == ["c"]
+    assert d.notes[-1] == {"event": "make_room", "wake": "c", "evict": ["a"]}
+
+
+def test_budget_waits_when_everyone_is_busy():
+    n = asleep(NaivePolicy(OVER, 2, BUDGET))
+    n.arrive(Pending("r1", "a", 1, 10, 10))
+    n.arrive(Pending("r2", "b", 2, 10, 10))
+    n.decide(2)
+    n.arrive(Pending("r3", "c", 3, 10, 10))
+    d = n.decide(3)
+    # a、b 都還有請求在跑，不能讓位，c 先等
+    assert d.wake == [] and d.sleep == [] and n.want_wake == {"c": 3}
+    n.finished("b", got_first_token=False)
+    d = n.decide(4)
+    assert d.sleep == ["b"] and d.wake == ["c"]
+
+
+def test_router_wakes_only_after_make_room_sleep_finishes(tmp_path):
+    calls = []
+
+    async def chat(request):
+        payload = await request.json()
+        calls.append(("chat", payload["model"]))
+        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        await resp.prepare(request)
+        await resp.write(b"data: [DONE]\n\n")
+        return resp
+
+    def power(model):
+        async def handler(request):
+            calls.append((request.path + "-start", model))
+            await asyncio.sleep(0.2 if request.path == "/sleep" else 0)
+            calls.append((request.path + "-end", model))
+            return web.json_response({})
+        return handler
+
+    async def run():
+        runners, backends = [], {}
+        for i, spec in enumerate(OVER):
+            app = web.Application()
+            app.router.add_post("/v1/chat/completions", chat)
+            app.router.add_post("/sleep", power(spec.name))
+            app.router.add_post("/wake_up", power(spec.name))
+            runner = web.AppRunner(app)
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", 18320 + i).start()
+            runners.append(runner)
+            backends[spec.name] = f"http://127.0.0.1:{18320 + i}"
+        policy = NaivePolicy(OVER, 2, BUDGET)
+        policy.awake["c"] = False  # a、b 醒著且閒置，c 在睡
+        router = Router(policy, backends, tmp_path / "events.jsonl")
+        r_runner = web.AppRunner(router.app())
+        await r_runner.setup()
+        await web.TCPSite(r_runner, "127.0.0.1", 18329).start()
+        try:
+            async with aiohttp.ClientSession() as s:
+                body = {"model": "c", "messages": [{"role": "user", "content": "Hello"}], "max_tokens": 5,
+                        "stream": True}
+                async with s.post("http://127.0.0.1:18329/v1/chat/completions", json=body) as r:
+                    await r.text()
+        finally:
+            await r_runner.cleanup()
+            for runner in runners:
+                await runner.cleanup()
+
+    asyncio.run(run())
+    # a、b 都從沒收到請求，名字排前面的 a 讓位；a 睡完才叫醒 c，c 醒了才轉送
+    assert calls == [("/sleep-start", "a"), ("/sleep-end", "a"), ("/wake_up-start", "c"), ("/wake_up-end", "c"),
+                     ("chat", "c")]

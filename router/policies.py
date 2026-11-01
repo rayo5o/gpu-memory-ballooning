@@ -1,15 +1,20 @@
-"""router 的兩種排程做法，只做決策、不碰網路，方便在筆電上測。
+"""router 的排程做法，只做決策、不碰網路，方便在筆電上測。
 
-兩種做法都會在請求送到休眠中的模型時立刻喚醒它（論文的 reactivation，作者程式的 activation）。
+每種做法都會在請求送到休眠中的模型時喚醒它（論文的 reactivation，作者程式的 activation）。
 差別在「先送哪些請求」和「什麼時候讓模型休眠」：
 
-paper   照論文 §6.1–6.2，用 scheduler/：
+naive   不排程：請求先到先送，不主動讓模型休眠（超賣實驗的「單純隨用隨借」，#100）。
+paper  照論文 §6.1–6.2，用 scheduler/：
         每張卡用 Moore–Hodgson 挑出能在 TTFT 期限內完成的請求先送；已經超過期限的請求照樣送出（算未達標，不丟）。
         每隔 placement_period_s 用最近的 token 流量跑一次 Algorithm 1，放不下的模型休眠。
 author  照作者公開程式（docs/論文與程式差異.md 的 L01、L04、G04）：
         依 arrival + SLO - 預估 prefill 排序，預估 prefill = clamp(prompt × 0.5 / 1024, 0.2, 2.0) 秒；
         某個模型還沒回第一個字的請求超過 10 個就先不送它的；
         模型距上次收到請求超過 50 秒、手上也沒有請求，就讓它休眠，不看記憶體夠不夠。
+
+沒給 MemoryBudget 時（#16 的主實驗、sim/），請求一到就立刻喚醒，不看記憶體。
+給了 MemoryBudget 時（#100 的超賣實驗），三種做法共用同一套喚醒規則：同卡醒著的模型加上它放得下才喚醒；
+放不下就讓同卡手上沒有請求、最久沒收到請求的模型休眠（讓位），讓了還不夠就等，下一輪再試。
 """
 
 import heapq
@@ -31,6 +36,15 @@ class ModelSpec:
     weight_bytes: int
     kv_bytes_per_token: int
     prefill_tokens_per_s: float
+
+
+@dataclass(frozen=True)
+class MemoryBudget:
+    """超賣時判斷喚醒放不放得下。一個醒著的模型算「權重 + overhead_bytes」，同卡加總不能超過 usable_bytes。
+    KV cache 和 PyTorch 暫存的空間要預留在 usable_bytes 以外。"""
+
+    usable_bytes: int
+    overhead_bytes: int
 
 
 @dataclass
@@ -55,9 +69,11 @@ class Decision:
 class Policy:
     """共同部分：追蹤每個模型醒著與否、等待中與送出後還沒回第一個字的請求。"""
 
-    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float):
+    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None):
         self.specs = {s.name: s for s in specs}
         self.ttft_slo_s = ttft_slo_s
+        self.memory = memory
+        self.want_wake: dict[str, float] = {}  # 有 MemoryBudget 時：等著喚醒的模型 → 第一次要喚醒的時間
         self.awake = {s.name: True for s in specs}
         self.waiting_first_token: dict[str, int] = {s.name: 0 for s in specs}
         self.active: dict[str, int] = {s.name: 0 for s in specs}  # 送出後還沒結束的請求
@@ -66,13 +82,16 @@ class Policy:
         self.pending: dict[str, Pending] = {}
 
     def arrive(self, item: Pending) -> list[str]:
-        """回傳要立刻喚醒的模型。"""
+        """回傳要立刻喚醒的模型。有 MemoryBudget 時一律回傳空的，喚醒改由 decide() 看記憶體決定。"""
         if item.model not in self.specs:
             raise KeyError(f"沒有這個模型：{item.model}")
         self.pending[item.request_id] = item
         self.last_arrival[item.model] = item.arrival_s
         self._enqueue(item)
         if not self.awake[item.model]:
+            if self.memory is not None:
+                self.want_wake.setdefault(item.model, item.arrival_s)
+                return []
             self.awake[item.model] = True
             return [item.model]
         return []
@@ -97,15 +116,67 @@ class Policy:
     def _enqueue(self, item: Pending) -> None:
         raise NotImplementedError
 
-    def decide(self, now_s: float) -> Decision:
+    def _decide(self, now_s: float) -> Decision:
         raise NotImplementedError
+
+    def decide(self, now_s: float) -> Decision:
+        d = self._decide(now_s)
+        if self.memory is not None:
+            self._wake_with_room(d)
+        return d
+
+    def _footprint(self, name: str) -> int:
+        return self.specs[name].weight_bytes + self.memory.overhead_bytes
+
+    def _wake_with_room(self, d: Decision) -> None:
+        """先等先喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。"""
+        for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
+            gpu = self.specs[name].gpu
+            on_gpu = [o for o in self.specs if self.specs[o].gpu == gpu and self.awake[o]]
+            free = self.memory.usable_bytes - sum(self._footprint(o) for o in on_gpu)
+            need = self._footprint(name)
+            evict = []
+            for o in sorted((o for o in on_gpu if not self._busy(o)), key=lambda o: (self.last_arrival[o], o)):
+                if free >= need:
+                    break
+                evict.append(o)
+                free += self._footprint(o)
+            if free < need:
+                continue
+            for o in evict:
+                self.awake[o] = False
+                d.sleep.append(o)
+            self.awake[name] = True
+            del self.want_wake[name]
+            d.wake.append(name)
+            if evict:
+                d.notes.append({"event": "make_room", "wake": name, "evict": evict})
+
+
+class NaivePolicy(Policy):
+    """不排程：每輪把等待中的請求照到達順序全部送出，不主動讓模型休眠。"""
+
+    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None):
+        super().__init__(specs, ttft_slo_s, memory)
+        self.queue: deque[str] = deque()
+
+    def _enqueue(self, item: Pending) -> None:
+        self.queue.append(item.request_id)
+
+    def _decide(self, now_s: float) -> Decision:
+        d = Decision()
+        while self.queue:
+            request_id = self.queue.popleft()
+            self._sent(request_id)
+            d.dispatch.append(request_id)
+        return d
 
 
 class PaperPolicy(Policy):
     def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, *, gpu_capacity_bytes: int,
                  gpu_reserve_bytes: int, tpot_slo_s: float, placement_period_s: float = 10,
-                 rate_window_s: float = 30):
-        super().__init__(specs, ttft_slo_s)
+                 rate_window_s: float = 30, memory: MemoryBudget | None = None):
+        super().__init__(specs, ttft_slo_s, memory)
         self.queues = {g: GpuQueue() for g in sorted({s.gpu for s in specs})}
         self.gpu_capacity_bytes = gpu_capacity_bytes
         self.gpu_reserve_bytes = gpu_reserve_bytes
@@ -121,7 +192,7 @@ class PaperPolicy(Policy):
                                           spec.prefill_tokens_per_s, self.ttft_slo_s))
         self.token_log.append((item.arrival_s, item.model, item.prompt_tokens + item.max_tokens))
 
-    def decide(self, now_s: float) -> Decision:
+    def _decide(self, now_s: float) -> Decision:
         d = Decision()
         for gpu, queue in self.queues.items():
             # 已經超過期限的請求不論怎麼排都來不及，直接送出，記為逾期
@@ -165,8 +236,8 @@ class AuthorPolicy(Policy):
     BACKEND_QUEUE_LIMIT = 10
     IDLE_EVICTION_S = 50
 
-    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float):
-        super().__init__(specs, ttft_slo_s)
+    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None):
+        super().__init__(specs, ttft_slo_s, memory)
         self.heap: list[tuple[float, int, str]] = []
         self.seq = 0
 
@@ -176,7 +247,7 @@ class AuthorPolicy(Policy):
         heapq.heappush(self.heap, (priority, self.seq, item.request_id))
         self.seq += 1
 
-    def decide(self, now_s: float) -> Decision:
+    def _decide(self, now_s: float) -> Decision:
         d = Decision()
         # 門檻用這一輪開始時的快照，本輪放行的不更新（作者程式 L04 的行為）
         snapshot = dict(self.waiting_first_token)
@@ -199,11 +270,13 @@ class AuthorPolicy(Policy):
         return d
 
 
-def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float) -> Policy:
+def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None) -> Policy:
+    if name == "naive":
+        return NaivePolicy(specs, ttft_slo_s, memory)
     if name == "author":
-        return AuthorPolicy(specs, ttft_slo_s)
+        return AuthorPolicy(specs, ttft_slo_s, memory)
     if name == "paper":
         # 每張 RTX 5090 32 GiB，留 4 GiB 給 CUDA context、CUDA graph 與工作暫存；TPOT 目標見 README
         return PaperPolicy(specs, ttft_slo_s, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB,
-                           tpot_slo_s=0.1)
-    raise ValueError(f"不認得的排程做法：{name}（可用 paper、author）")
+                           tpot_slo_s=0.1, memory=memory)
+    raise ValueError(f"不認得的排程做法：{name}（可用 naive、paper、author）")

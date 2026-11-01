@@ -1,6 +1,7 @@
 """router 的 HTTP 部分：收重播程式送來的請求，交給 policies.py 決定何時送出，再把串流原樣轉給 vLLM。
 
-有請求進來就立刻做一次決策，沒有的話至少每 tick_s 秒做一次（期限、閒置、放置都要靠時間推進）。請求送到休眠中的模型時先喚醒，等喚醒完成才轉送。
+有請求進來就立刻做一次決策，沒有的話至少每 tick_s 秒做一次（期限、閒置、放置都要靠時間推進）。請求送到休眠中的模型時先喚醒，等喚醒完成才轉送；
+同一張卡有模型正在休眠（讓位）時，喚醒會等它睡完。
 每個決策（送出、休眠、喚醒、放置）都寫進 events.jsonl，時間是 router 啟動後的秒數。
 """
 
@@ -28,8 +29,11 @@ class Router:
         self.release: dict[str, asyncio.Future] = {}
         self.ready = {name: asyncio.Event() for name in backends}
         self.power_locks = {name: asyncio.Lock() for name in backends}  # 同一個模型的休眠、喚醒不重疊
-        for event in self.ready.values():
-            event.set()
+        for name, event in self.ready.items():
+            if policy.awake[name]:  # 超賣實驗的模型一開始都在睡，要等第一次喚醒
+                event.set()
+        # 每張卡進行中的休眠。讓位時同卡的模型要先睡完、記憶體還出來，才能叫醒下一個
+        self.sleeping: dict[int, set[asyncio.Task]] = {}
         self.events = open(events_path, "a", encoding="utf-8")
         self.session: aiohttp.ClientSession | None = None
         self.loop_task: asyncio.Task | None = None
@@ -61,6 +65,8 @@ class Router:
             decision = self.policy.decide(self.now())
             for name in decision.sleep:
                 self.power(name, "sleep")
+            for name in decision.wake:
+                self.power(name, "wake")
             for request_id in decision.dispatch:
                 future = self.release.pop(request_id, None)
                 if future and not future.done():
@@ -76,14 +82,20 @@ class Router:
                 pass
 
     def power(self, model: str, action: str) -> None:
+        self.ready[model].clear()  # 休眠中或喚醒完成前，請求都要等
+        gpu = self.policy.specs[model].gpu
         if action == "wake":
-            self.ready[model].clear()
-        task = asyncio.create_task(self._power(model, action))
+            task = asyncio.create_task(self._power(model, action, list(self.sleeping.get(gpu, ()))))
+        else:
+            task = asyncio.create_task(self._power(model, action, []))
+            self.sleeping.setdefault(gpu, set()).add(task)
+            task.add_done_callback(self.sleeping[gpu].discard)
         self.power_tasks.add(task)
         task.add_done_callback(self.power_tasks.discard)
 
-    async def _power(self, model: str, action: str) -> None:
+    async def _power(self, model: str, action: str, wait_for: list[asyncio.Task]) -> None:
         path = "/wake_up" if action == "wake" else "/sleep?level=1"
+        await asyncio.gather(*wait_for, return_exceptions=True)
         async with self.power_locks[model]:
             await self._power_call(model, action, path)
 

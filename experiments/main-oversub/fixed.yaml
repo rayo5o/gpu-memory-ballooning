@@ -1,0 +1,15 @@
+# main-oversub 的固定切分（fixed，對照組）用的模型設定（issue #100）。
+# 固定切分不能讓模型休眠，每張卡只放得下 1 個 7B + 2 個 3B（#102 的 oversub-prep 實測撐得住的配置）。
+# 每張卡放不下的那個 7B 選請求較少的：第 0 張不放 large-3（120 個請求）、第 1 張不放 large-2（199 個），
+# 共 319 個請求（全部 1,112 個的 29%）沒有模型服務。run.sbatch 讓它們指向沒有服務的網址，重播時直接算失敗。
+# run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.54}
+  - {name: small-0, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.54}
+  - {name: small-1, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.23}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.23}

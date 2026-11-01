@@ -3,6 +3,8 @@
 用法：
   python3 -m router --endpoints <launch.py 寫出的 endpoints.json> --policy paper --out-dir <輸出資料夾>
 router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指向 router），把它交給重播程式的 --endpoints。
+超賣實驗（#100）再加 --usable-gib、--overhead-gib：喚醒前先看記憶體放不放得下，放不下就讓位，見 policies.py。
+endpoints.json 裡標了 asleep 的模型（launch.py 的 sleep_after_start），router 一開始就當它在睡。
 """
 
 import argparse
@@ -12,7 +14,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .policies import ModelSpec, make_policy
+from .policies import MemoryBudget, ModelSpec, make_policy
 from .server import Router
 
 GiB = 1024 ** 3
@@ -39,8 +41,10 @@ def load_specs(endpoints: dict) -> tuple[list[ModelSpec], dict[str, str]]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--endpoints", type=Path, required=True)
-    ap.add_argument("--policy", choices=["paper", "author"], required=True)
+    ap.add_argument("--policy", choices=["naive", "paper", "author"], required=True)
     ap.add_argument("--ttft-slo-s", type=float, default=2)
+    ap.add_argument("--usable-gib", type=float, help="超賣用：每張卡給醒著的模型用多少 GiB（權重 + 固定開銷的加總上限）")
+    ap.add_argument("--overhead-gib", type=float, default=1.0, help="超賣用：每個醒著的模型在權重以外固定佔多少 GiB")
     ap.add_argument("--port", type=int, default=18200)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
@@ -50,7 +54,13 @@ def main() -> None:
     specs, backends = load_specs(endpoints)
     routed = {"mode": f"router-{args.policy}", "models": [
         {"name": s.name, "gpu": s.gpu, "url": f"http://127.0.0.1:{args.port}"} for s in specs]}
-    router = Router(make_policy(args.policy, specs, args.ttft_slo_s), backends, args.out_dir / "events.jsonl")
+    memory = None
+    if args.usable_gib is not None:
+        memory = MemoryBudget(int(args.usable_gib * GiB), int(args.overhead_gib * GiB))
+    policy = make_policy(args.policy, specs, args.ttft_slo_s, memory)
+    for m in endpoints["models"]:
+        policy.awake[m["name"]] = not m.get("asleep", False)
+    router = Router(policy, backends, args.out_dir / "events.jsonl")
     asyncio.run(serve(router, args.port, args.out_dir / "endpoints.json", routed))
 
 
