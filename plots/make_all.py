@@ -165,6 +165,50 @@ def plot_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
     return [save(fig, out_dir / "wake_vs_cold.png")]
 
 
+# 主實驗四種做法的顏色與名稱固定，不管哪張圖只畫到其中幾種
+MAIN_MODES = {
+    "fixed": (SERIES[1], "o", "固定切分（對照組）"),
+    "kvcached": (SERIES[0], "s", "只開 kvcached"),
+    "paper": (SERIES[2], "^", "論文的排程"),
+    "author": (SERIES[3], "D", "作者程式的做法"),
+}
+
+
+def plot_main(modes: dict, out_dir: Path) -> list[Path]:
+    """左：2 秒內回應的比例；右：最慢 5% 請求的 TTFT。點是 3 輪平均，直線範圍是 3 輪的最小到最大。"""
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
+    for field, ax in (("attainment", axes[0]), ("ttft_p95_s", axes[1])):
+        for mode, (color, marker, label) in MAIN_MODES.items():
+            if mode not in modes:
+                continue
+            speeds = sorted(modes[mode])
+            vals = [[r[field] for r in modes[mode][s] if r[field] is not None] for s in speeds]
+            scale = 100 if field == "attainment" else 1
+            means = [sum(v) / len(v) * scale for v in vals]
+            lows = [m - min(v) * scale for m, v in zip(means, vals)]
+            highs = [max(v) * scale - m for m, v in zip(means, vals)]
+            ax.errorbar(speeds, means, yerr=[lows, highs], color=color, marker=marker, ms=6, lw=2,
+                        capsize=3, label=label)
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([2, 4, 8, 16], ["2", "4", "8", "16"])
+        ax.set_xlabel("流量播放速度（倍）")
+    axes[0].set_ylim(80, 101)
+    axes[0].set_ylabel("2 秒內出現第一個字的請求（%）")
+    axes[0].set_title("TTFT 達標比例", loc="left", fontsize=11)
+    axes[1].axhline(2, color=TEXT_MUTED, lw=1, ls="--")
+    axes[1].text(2, 2, " 目標 2 秒", va="bottom", fontsize=8, color=TEXT_MUTED)
+    axes[1].set_ylim(bottom=0)
+    axes[1].set_ylabel("秒")
+    axes[1].set_title("最慢 5% 請求的 TTFT（p95）", loc="left", fontsize=11)
+    axes[0].legend(fontsize=9, loc="lower left")
+    fig.suptitle("8 個模型擠在 2 張卡，重播真實流量", x=0.02, ha="left", color=TEXT)
+    return [save(fig, out_dir / "main_attainment.png")]
+
+
+def plot_main_baseline(result_dir: Path, out_dir: Path) -> list[Path]:
+    return plot_main(data.load_replay_results(result_dir), out_dir)
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -181,6 +225,7 @@ PLOTTERS = {
     "smoke-test": plot_smoke_test,
     "launch-check": plot_launch_check,
     "wake-latency": plot_wake_latency,
+    "main-baseline": plot_main_baseline,
 }
 
 

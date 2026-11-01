@@ -98,3 +98,15 @@ def load_wake_latency(result_dir: Path) -> list[dict]:
                 s["mem_sleep_gb"] = float(r["mem_sleep_mib"]) / MIB_PER_GB
     # 照參數量排：0.5B、1.5B、3B、7B
     return sorted(sizes.values(), key=lambda s: float(s["model"].rstrip("B")))
+
+
+def load_replay_results(result_dir: Path) -> dict[str, dict[int, list[dict]]]:
+    """main-baseline、main-router 的 results.csv：{做法: {幾倍速: [每輪的 TTFT 達標比例與 p95]}}。"""
+    modes: dict[str, dict[int, list[dict]]] = {}
+    with open(result_dir / "results.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            modes.setdefault(r["mode"], {}).setdefault(int(r["speedup"]), []).append({
+                "attainment": float(r["ttft_slo_attainment"]),
+                "ttft_p95_s": float(r["ttft_p95_s"]) if r["ttft_p95_s"] else None,
+            })
+    return modes

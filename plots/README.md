@@ -26,3 +26,4 @@ python3 plots/make_all.py
 | launch-check | `startup_memory.png` | 剛開好時 8 個模型合計佔用的記憶體，kvcached 對 fixed |
 | launch-check | `startup_time.png` | 8 個模型全部就緒的時間，kvcached 對 fixed |
 | wake-latency | `wake_vs_cold.png` | 四種大小的模型休眠後喚醒、從零啟動各要幾秒 |
+| main-baseline | `main_attainment.png` | 主實驗：各做法在不同播放速度下的 TTFT 達標比例與最慢 5% 的 TTFT |
