@@ -1,0 +1,372 @@
+"""離散事件模擬：多張卡、多個模型、四種做法（fixed、kvcached、paper、author）。
+
+不碰 GPU。每張卡只模擬兩件事：
+  記憶體  每個請求佔 (prompt + 已輸出) 個 token 的 KV cache，以 16 個 token 為一塊配置；放不下就排隊，
+          正在跑的請求要長大卻沒空間時，搶占最後加入的那個（跟 vLLM 一樣丟掉 KV、之後重算）
+  運算    同一張卡上有工作的模型輪流跑一步；一步的時間 = 固定開銷 + 每個 decode 請求的成本 + prefill token 數 / prefill 速度
+paper、author 直接用 router/policies.py 的決策程式，模擬器只負責讓時間前進、回報第一個字和請求結束。
+"""
+
+import heapq
+from collections import deque
+from dataclasses import dataclass, field
+from math import ceil
+
+from router.__main__ import MODEL_TABLE
+from router.policies import ModelSpec, Pending, make_policy
+
+GiB = 1024 ** 3
+BLOCK_TOKENS = 16  # vLLM 預設的 KV 區塊大小
+MAX_BATCHED_TOKENS = 8192  # 一步最多 prefill 的 token 數
+MAX_RUNNING = 256  # 一個模型同時跑的請求上限
+POLICY_PERIOD_S = 0.02  # router 沒有新請求時每 20 毫秒決策一次，跟 router/README.md 相同
+DRAIN_S = 300  # 流量結束後最多再模擬多久
+
+# 每步固定開銷（秒）與喚醒時間（秒）。
+# 開銷由 #16 低負載（2 倍速）的 TPOT 中位數校準：0.5B 3.2 毫秒、1.5B 4.3 毫秒，再依權重大小線性外推到 3B、7B。
+# 喚醒時間是 #60 wake-latency 的實測平均。
+STEP_OVERHEAD_S = {name: (2.68 + 0.561 * weight / GiB) / 1000 for name, (weight, _, _) in MODEL_TABLE.items()}
+DECODE_COST_S = 0.00005  # 每個 decode 請求多花的時間，讓批次變大時一步稍微變慢
+# HTTP、tokenize 等 GPU 以外的時間，直接加在 TTFT 上。由 #16 低負載的 TTFT 中位數（0.021 秒）減去模擬值（0.011 秒）估得
+REQUEST_OVERHEAD_S = 0.01
+WAKE_S = {
+    "Qwen/Qwen2.5-0.5B-Instruct": 0.16,
+    "Qwen/Qwen2.5-1.5B-Instruct": 0.23,
+    "Qwen/Qwen2.5-3B-Instruct": 0.35,
+    "Qwen/Qwen2.5-7B-Instruct": 0.66,
+}
+MODES = ("fixed", "kvcached", "paper", "author")
+
+
+@dataclass(frozen=True)
+class ModelCfg:
+    """一個模型放在哪張卡。resident=False 代表一開始放不進記憶體：fixed、kvcached 無法服務它，paper、author 讓它先休眠。
+    fixed_kv_tokens 只在 fixed 用：這個模型固定分到的 KV token 數。"""
+
+    name: str
+    hf_name: str
+    gpu: int
+    resident: bool = True
+    fixed_kv_tokens: int = 0
+
+
+@dataclass(frozen=True)
+class SimConfig:
+    mode: str
+    gpu_capacity_bytes: float = 32 * GiB
+    model_overhead_bytes: float = 1 * GiB  # 每個醒著的模型在權重與 KV 之外的開銷（CUDA graph、暫存），由 #16 的 vLLM 啟動紀錄估得
+    ttft_slo_s: float = 2.0
+
+
+@dataclass
+class TraceReq:
+    request_id: str
+    model: str
+    arrival_s: float
+    prompt_tokens: int
+    max_tokens: int
+
+
+@dataclass
+class Outcome:
+    request_id: str
+    model: str
+    arrival_s: float
+    ttft_s: float | None = None  # 從到達算起；None 代表沒有回第一個字（失敗）
+    finish_s: float | None = None
+    preempted: int = 0
+
+
+@dataclass
+class _Req:
+    trace: TraceReq
+    out: Outcome
+    generated: int = 0
+    blocks: int = 0
+    prefilled: bool = False
+
+    def need_blocks(self) -> int:
+        return ceil((self.trace.prompt_tokens + self.generated + 1) / BLOCK_TOKENS)
+
+
+@dataclass
+class _Model:
+    cfg: ModelCfg
+    weight_bytes: float
+    kv_bytes_per_token: int
+    prefill_tokens_per_s: float
+    awake: bool
+    ready: bool  # 醒著且喚醒已完成
+    waiting: deque = field(default_factory=deque)
+    running: list = field(default_factory=list)
+    used_blocks: int = 0
+
+    @property
+    def block_bytes(self) -> int:
+        return BLOCK_TOKENS * self.kv_bytes_per_token
+
+
+@dataclass
+class _Gpu:
+    gpu_id: int
+    models: list
+    busy: bool = False
+    rr: int = 0  # 輪流的起點
+    wake_queue: deque = field(default_factory=deque)
+
+
+@dataclass
+class SimStats:
+    outcomes: list
+    sleeps: int = 0
+    wakes: int = 0
+    preemptions: int = 0
+
+
+class Simulation:
+    def __init__(self, cfg: SimConfig, models: list[ModelCfg], trace: list[TraceReq]):
+        if cfg.mode not in MODES:
+            raise ValueError(f"不認得的做法：{cfg.mode}（可用 {', '.join(MODES)}）")
+        self.cfg = cfg
+        self.models: dict[str, _Model] = {}
+        for m in models:
+            weight, kv, prefill = MODEL_TABLE[m.hf_name]
+            self.models[m.name] = _Model(m, weight, kv, prefill, awake=m.resident, ready=m.resident)
+        self.gpus: dict[int, _Gpu] = {}
+        for m in self.models.values():
+            self.gpus.setdefault(m.cfg.gpu, _Gpu(m.cfg.gpu, [])).models.append(m)
+        self.trace = sorted(trace, key=lambda r: (r.arrival_s, r.request_id))
+        self.trace_by_id = {r.request_id: r for r in self.trace}
+        self.last_arrival = self.trace[-1].arrival_s if self.trace else 0.0
+        self.outcomes = {r.request_id: Outcome(r.request_id, r.model, r.arrival_s) for r in self.trace}
+        self.stats = SimStats(list(self.outcomes.values()))
+        self.events: list = []
+        self.seq = 0
+        self.now = 0.0
+        self.policy = None
+        if cfg.mode in ("paper", "author"):
+            specs = [ModelSpec(m.cfg.name, m.cfg.gpu, int(m.weight_bytes), m.kv_bytes_per_token,
+                               m.prefill_tokens_per_s) for m in self.models.values()]
+            self.policy = make_policy(cfg.mode, specs, cfg.ttft_slo_s)
+            for m in self.models.values():
+                self.policy.awake[m.cfg.name] = m.awake
+
+    # ---- 記憶體 ----
+
+    def _free_bytes(self, gpu: _Gpu) -> float:
+        """kvcached 類做法：整張卡扣掉醒著模型的權重、開銷與所有 KV 後還剩多少。"""
+        used = sum(m.weight_bytes + self.cfg.model_overhead_bytes for m in gpu.models if m.awake)
+        used += sum(m.used_blocks * m.block_bytes for m in gpu.models)
+        return self.cfg.gpu_capacity_bytes - used
+
+    def _free_blocks(self, m: _Model) -> int:
+        if self.cfg.mode == "fixed":
+            return m.cfg.fixed_kv_tokens // BLOCK_TOKENS - m.used_blocks
+        return int(self._free_bytes(self.gpus[m.cfg.gpu]) // m.block_bytes)
+
+    def _never_fits(self, m: _Model, req: TraceReq) -> bool:
+        need = ceil((req.prompt_tokens + req.max_tokens) / BLOCK_TOKENS)
+        if self.cfg.mode == "fixed":
+            return need > m.cfg.fixed_kv_tokens // BLOCK_TOKENS
+        others = sum(o.weight_bytes + self.cfg.model_overhead_bytes
+                     for o in self.gpus[m.cfg.gpu].models if o is not m and o.cfg.resident)
+        alone = self.cfg.gpu_capacity_bytes - m.weight_bytes - self.cfg.model_overhead_bytes
+        # paper、author 可以讓別人休眠，只有自己醒著時都放不下才算永遠放不下；fixed、kvcached 的常駐模型一直醒著
+        room = alone if self.policy else alone - others
+        return need * m.block_bytes > room
+
+    # ---- 事件 ----
+
+    def _at(self, t: float, fn, *args) -> None:
+        heapq.heappush(self.events, (t, self.seq, fn, args))
+        self.seq += 1
+
+    def run(self) -> SimStats:
+        for r in self.trace:
+            self._at(r.arrival_s, self._arrive, r)
+        if self.policy:
+            self._at(0.0, self._tick)
+        while self.events:
+            self.now, _, fn, args = heapq.heappop(self.events)
+            fn(*args)
+        return self.stats
+
+    def _arrive(self, r: TraceReq) -> None:
+        m = self.models[r.model]
+        if self.policy is None:
+            if not m.cfg.resident or self._never_fits(m, r):
+                return  # 沒有被服務，outcome 留著 None，算未達標
+            m.waiting.append(_Req(r, self.outcomes[r.request_id]))
+            self._kick(self.gpus[m.cfg.gpu])
+            return
+        if self._never_fits(m, r):
+            return
+        for name in self.policy.arrive(Pending(r.request_id, r.model, r.arrival_s, r.prompt_tokens, r.max_tokens)):
+            self._wake(self.models[name])
+        self._decide()
+
+    def _tick(self) -> None:
+        self._decide()
+        # 流量結束、所有請求都送出也做完之後就不再決策。
+        # 喚醒可能永遠等不到記憶體（佔著記憶體的模型不會被休眠），所以流量結束 DRAIN_S 秒後一律停止，沒做完的算未達標
+        busy = self.policy.pending or any(self.policy.active.values())
+        if self.now <= self.last_arrival or (busy and self.now <= self.last_arrival + DRAIN_S):
+            self._at(self.now + POLICY_PERIOD_S, self._tick)
+
+    def _decide(self) -> None:
+        d = self.policy.decide(self.now)
+        for name in d.sleep:
+            self._sleep(self.models[name])
+        gpus = set()
+        for request_id in d.dispatch:
+            r = self.trace_by_id[request_id]
+            m = self.models[r.model]
+            m.waiting.append(_Req(r, self.outcomes[request_id]))
+            gpus.add(m.cfg.gpu)
+        for gpu in gpus:
+            self._kick(self.gpus[gpu])
+
+    # ---- 休眠與喚醒 ----
+
+    def _sleep(self, m: _Model) -> None:
+        gpu = self.gpus[m.cfg.gpu]
+        if m in gpu.wake_queue:  # 還在等記憶體就被叫去睡：取消這次喚醒
+            gpu.wake_queue.remove(m)
+            return
+        if not m.awake or m.running or m.waiting:
+            return
+        m.awake = m.ready = False
+        self.stats.sleeps += 1
+        self._try_wakes(gpu)
+
+    def _wake(self, m: _Model) -> None:
+        if m.awake:
+            return
+        gpu = self.gpus[m.cfg.gpu]
+        if m not in gpu.wake_queue:
+            gpu.wake_queue.append(m)
+        self._try_wakes(gpu)
+
+    def _try_wakes(self, gpu: _Gpu) -> None:
+        """權重要放得回卡上才喚醒；放不下就等別人的 KV 釋放或別人休眠。"""
+        while gpu.wake_queue:
+            m = gpu.wake_queue[0]
+            if self._free_bytes(gpu) < m.weight_bytes + self.cfg.model_overhead_bytes:
+                return
+            gpu.wake_queue.popleft()
+            m.awake = True
+            self.stats.wakes += 1
+            self._at(self.now + WAKE_S[m.cfg.hf_name], self._wake_done, m)
+
+    def _wake_done(self, m: _Model) -> None:
+        m.ready = True
+        self._kick(self.gpus[m.cfg.gpu])
+
+    # ---- 運算 ----
+
+    def _kick(self, gpu: _Gpu) -> None:
+        if gpu.busy:
+            return
+        n = len(gpu.models)
+        for k in range(n):
+            m = gpu.models[(gpu.rr + k) % n]
+            step = self._build_step(m)
+            if step:
+                gpu.rr = (gpu.rr + k + 1) % n
+                gpu.busy = True
+                decode, prefill = step
+                tokens = sum(r.trace.prompt_tokens + r.generated for r in prefill)
+                duration = (STEP_OVERHEAD_S[m.cfg.hf_name] + DECODE_COST_S * len(decode)
+                            + tokens / m.prefill_tokens_per_s)
+                self._at(self.now + duration, self._step_done, gpu, m, decode, prefill)
+                return
+
+    def _build_step(self, m: _Model):
+        if not m.ready or not (m.running or m.waiting):
+            return None
+        # 正在跑的請求這一步要多一格 token；空間不夠就搶占最後加入的
+        decode = [r for r in m.running if r.prefilled]
+        while True:
+            grow = sum(r.need_blocks() - r.blocks for r in decode)
+            if grow <= self._free_blocks(m) or not m.running:
+                break
+            victim = m.running.pop()
+            self._release(m, victim)
+            victim.prefilled = False
+            victim.out.preempted += 1
+            self.stats.preemptions += 1
+            m.waiting.appendleft(victim)
+            decode = [r for r in m.running if r.prefilled]
+        for r in decode:
+            self._alloc(m, r, r.need_blocks() - r.blocks)
+        # 等待中的請求照先來後到放進來，前面的放不下後面的也不放（跟 vLLM 一樣）
+        prefill, budget = [], MAX_BATCHED_TOKENS
+        while m.waiting and len(m.running) < MAX_RUNNING:
+            r = m.waiting[0]
+            tokens = r.trace.prompt_tokens + r.generated
+            need = r.need_blocks()
+            if tokens > budget or need > self._free_blocks(m):
+                break
+            m.waiting.popleft()
+            self._alloc(m, r, need)
+            m.running.append(r)
+            prefill.append(r)
+            budget -= tokens
+        if not decode and not prefill:
+            return None
+        return decode, prefill
+
+    def _alloc(self, m: _Model, r: _Req, blocks: int) -> None:
+        r.blocks += blocks
+        m.used_blocks += blocks
+
+    def _release(self, m: _Model, r: _Req) -> None:
+        m.used_blocks -= r.blocks
+        r.blocks = 0
+
+    def _step_done(self, gpu: _Gpu, m: _Model, decode: list, prefill: list) -> None:
+        gpu.busy = False
+        for r in prefill:
+            r.prefilled = True
+            r.generated += 1  # prefill 的同時產生下一個 token；被搶占後重算也一樣
+            if r.out.ttft_s is None:
+                r.out.ttft_s = self.now - r.out.arrival_s + REQUEST_OVERHEAD_S
+                if self.policy:
+                    self.policy.first_token(m.cfg.name)
+        for r in decode:
+            r.generated += 1
+        done = [r for r in m.running if r.generated >= r.trace.max_tokens]
+        for r in done:
+            m.running.remove(r)
+            self._release(m, r)
+            r.out.finish_s = self.now
+            if self.policy:
+                self.policy.finished(m.cfg.name, got_first_token=True)
+        if done:
+            self._try_wakes(gpu)
+        self._kick(gpu)
+
+
+def simulate(cfg: SimConfig, models: list[ModelCfg], trace: list[TraceReq]) -> SimStats:
+    return Simulation(cfg, models, trace).run()
+
+
+def summarize(stats: SimStats, ttft_slo_s: float) -> dict:
+    """跟 #16 的 results.csv 同樣的指標。沒回第一個字的請求算未達標，TTFT 分位數只算有回的。"""
+    outs = stats.outcomes
+    ttfts = sorted(o.ttft_s for o in outs if o.ttft_s is not None)
+    met = sum(1 for o in outs if o.ttft_s is not None and o.ttft_s <= ttft_slo_s)
+
+    def pct(p: float) -> float | None:
+        return ttfts[min(len(ttfts) - 1, int(p * len(ttfts)))] if ttfts else None
+
+    return {
+        "total": len(outs),
+        "served": len(ttfts),
+        "ttft_slo_attainment": met / len(outs) if outs else 0.0,
+        "ttft_p50_s": pct(0.5),
+        "ttft_p95_s": pct(0.95),
+        "sleeps": stats.sleeps,
+        "wakes": stats.wakes,
+        "preemptions": stats.preemptions,
+    }
