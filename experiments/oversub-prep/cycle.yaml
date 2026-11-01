@@ -1,0 +1,11 @@
+# 超賣：一張卡 2 個 7B、2 個 3B，權重約 40 GB，超過 32 GB。開 kvcached 與休眠模式，每個模型就緒後立刻休眠，
+# 才開得了下一個。cycle.py 再輪流叫醒。run.sbatch 會把 gpu 0 換成 Slurm 分到的卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: 7B-a, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: 7B-b, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: 3B-a, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: 3B-b, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}

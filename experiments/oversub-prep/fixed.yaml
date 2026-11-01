@@ -1,0 +1,10 @@
+# 固定切分能不能在一張卡放 1 個 7B、2 個 3B（issue #100 主實驗的固定切分對照組）。
+# 7B 權重約 14.2 GiB、3B 約 5.75 GiB；每個模型的額度要裝下權重、vLLM 的計算空間和至少一條 2048 token 的 KV。
+# run.sbatch 會把 gpu 0 換成 Slurm 分到的卡。這組啟動失敗就改試 fixed-two.yaml。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: 7B-a, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.54}
+  - {name: 3B-a, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}
+  - {name: 3B-b, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}

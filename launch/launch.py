@@ -4,6 +4,9 @@
 任何一個模型啟動失敗、逾時、或中途掛掉，就把全部關掉並以非 0 結束。
 收到 SIGTERM／Ctrl-C（例如 sbatch 腳本結束）時也會把全部關掉。
 
+設定檔寫 sleep_after_start: true 時，每個模型就緒後先叫它休眠（權重搬到主記憶體）再開同卡的下一個，
+用在權重加起來超過卡的記憶體的超賣實驗。模型要帶 --enable-sleep-mode，並設 VLLM_SERVER_DEV_MODE=1。
+
 用法（在 sbatch 裡，背景執行，等 endpoints.json 出現再開始實驗）：
   python3 launch/launch.py launch/models.yaml --out-dir "$RESULT_DIR" &
   while [ ! -f "$RESULT_DIR/endpoints.json" ]; do kill -0 $! || exit 1; sleep 2; done
@@ -34,6 +37,8 @@ if sys.argv[2] == "fake/fail":
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200 if self.path == "/health" else 404); self.end_headers()
+    def do_POST(self):
+        self.send_response(200 if self.path.startswith("/sleep") else 404); self.end_headers()
     def log_message(self, *a): pass
 http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 """
@@ -85,6 +90,15 @@ def build_env(cfg: dict, m: dict) -> dict:
     return env
 
 
+def put_to_sleep(port: int, timeout: float) -> bool:
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/sleep?level=1", data=b"", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status < 300
+    except OSError:
+        return False
+
+
 def healthy(port: int) -> bool:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
@@ -123,6 +137,11 @@ class Launcher:
                 return False
             if healthy(m["port"]):
                 print(f"[{time.strftime('%T')}] {m['name']} 就緒：GPU {m['gpu']}，port {m['port']}", flush=True)
+                if self.cfg.get("sleep_after_start"):
+                    if not put_to_sleep(m["port"], max(10.0, deadline - time.monotonic())):
+                        self.fail(f"{m['name']} 就緒後叫它休眠失敗，見 server_{m['name']}.log")
+                        return False
+                    print(f"[{time.strftime('%T')}] {m['name']} 已休眠", flush=True)
                 return True
             time.sleep(0.5 if self.fake else 2)
         self.fail(f"{m['name']} 在 {self.timeout:.0f} 秒內沒啟動完成，見 server_{m['name']}.log")
@@ -147,7 +166,8 @@ class Launcher:
 
     def write_endpoints(self) -> None:
         endpoints = [{"name": m["name"], "model": m["model"], "gpu": m["gpu"], "port": m["port"],
-                      "url": f"http://127.0.0.1:{m['port']}", "pid": self.procs[m["name"]].pid}
+                      "url": f"http://127.0.0.1:{m['port']}", "pid": self.procs[m["name"]].pid,
+                      "asleep": bool(self.cfg.get("sleep_after_start"))}
                      for m in self.models]
         tmp = self.out_dir / "endpoints.json.tmp"
         tmp.write_text(json.dumps({"mode": self.cfg["mode"], "models": endpoints}, indent=2), encoding="utf-8")

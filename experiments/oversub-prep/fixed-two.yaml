@@ -1,0 +1,7 @@
+# fixed.yaml 放不下時的退路：一張卡只放 1 個 7B、1 個 3B。run.sbatch 會把 gpu 0 換成 Slurm 分到的卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: 7B-a, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.6}
+  - {name: 3B-a, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.3}
