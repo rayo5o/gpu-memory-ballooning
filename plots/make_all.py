@@ -192,6 +192,12 @@ def plot_main(modes: dict, out_dir: Path) -> list[Path]:
         ax.set_xscale("log", base=2)
         ax.set_xticks([2, 4, 8, 16], ["2", "4", "8", "16"])
         ax.set_xlabel("流量播放速度（倍）")
+    perfect = [MAIN_MODES[m][2] for m in MAIN_MODES
+               if m in modes and all(r["attainment"] == 1 for rs in modes[m].values() for r in rs)]
+    if len(perfect) > 1:
+        # 每輪都 100% 的做法線會完全疊在一起，寫出來免得以為少畫了
+        axes[0].text(0.5, 0.6, "、".join(perfect) + "\n每次都 100%，線重疊", transform=axes[0].transAxes,
+                     ha="center", va="top", fontsize=8, color=TEXT_MUTED)
     axes[0].set_ylim(80, 101)
     axes[0].set_ylabel("2 秒內出現第一個字的請求（%）")
     axes[0].set_title("TTFT 達標比例", loc="left", fontsize=11)
@@ -207,6 +213,15 @@ def plot_main(modes: dict, out_dir: Path) -> list[Path]:
 
 def plot_main_baseline(result_dir: Path, out_dir: Path) -> list[Path]:
     return plot_main(data.load_replay_results(result_dir), out_dir)
+
+
+def plot_main_router(result_dir: Path, out_dir: Path) -> list[Path]:
+    """第二階段的兩種做法，加上同一個 results/ 裡最新一份 main-baseline 的兩種，畫成四條線的主圖。"""
+    modes = data.load_replay_results(result_dir)
+    baselines = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "main-baseline")
+    if baselines:
+        modes = {**data.load_replay_results(baselines[-1]), **modes}
+    return plot_main(modes, out_dir)
 
 
 def make_replay_capacity_gb() -> float:
@@ -226,6 +241,7 @@ PLOTTERS = {
     "launch-check": plot_launch_check,
     "wake-latency": plot_wake_latency,
     "main-baseline": plot_main_baseline,
+    "main-router": plot_main_router,
 }
 
 
