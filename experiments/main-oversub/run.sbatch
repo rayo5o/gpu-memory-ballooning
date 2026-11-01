@@ -1,7 +1,7 @@
 #!/bin/bash
 # 超賣主實驗（issue #100）：每張卡 2 個 7B + 2 個 3B（權重約 40 GiB，超過 32 GB），2 張卡共 8 個模型，重播 traces/real-4gpu.jsonl。
 # 四種做法：
-#   fixed  固定切分（對照組），每張卡只放 1 個 7B + 2 個 3B，放不下的 7B 收到的請求直接算失敗，見 fixed.yaml
+#   fixed  固定切分（對照組），每張卡只放 1 個 7B + 1 個 3B，沒放上卡的模型收到的請求直接算失敗，見 fixed.yaml
 #   naive  單純隨用隨借：kvcached + 休眠，請求先到先送，喚醒時空間不夠就讓位
 #   paper  論文的排程 + 讓位
 #   author 作者公開程式的排程 + 讓位
@@ -24,9 +24,12 @@ export VLLM_SERVER_DEV_MODE=1  # 打開 /sleep、/wake_up
 EXP=experiments/main-oversub
 SCALES="1 0.5 0.25 0.125"  # 1、2、4、8 倍速，由輕到重
 TTFT_SLO_S=2
-# 讓位的記憶體預算（#102 實測後決定）：每張卡給醒著的模型（權重 + 固定開銷）用多少 GiB，其餘留給 KV cache 與 PyTorch 暫存
-USABLE_GIB=TODO
-OVERHEAD_GIB=TODO
+# 讓位的記憶體預算，依 #102 oversub-prep 的實測：一張卡 32,607 MiB，4 個模型全睡著仍佔約 7.8 GiB；
+# 叫醒 7B 多 14.5 GiB、3B 多 6.0 GiB（比權重多約 0.3 GiB），7B + 3B 醒著時只剩約 3.3 GiB 給 KV cache 與 PyTorch 暫存。
+# 每個模型算「權重 + 0.5 GiB」、每卡上限 22 GiB：7B + 3B（20.95）、3B + 3B（12.5）放得下，
+# 7B + 7B（29.4）、7B + 3B + 3B（27.2）放不下，正好跟實測放得下的組合一樣。
+USABLE_GIB=22
+OVERHEAD_GIB=0.5
 ROUTER_PORT=$((30000 + SLURM_JOB_ID % 1000))
 any_failed=0
 

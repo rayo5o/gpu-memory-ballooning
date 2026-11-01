@@ -1,15 +1,15 @@
 # main-oversub 的固定切分（fixed，對照組）用的模型設定（issue #100）。
-# 固定切分不能讓模型休眠，每張卡只放得下 1 個 7B + 2 個 3B（#102 的 oversub-prep 實測撐得住的配置）。
-# 每張卡放不下的那個 7B 選請求較少的：第 0 張不放 large-3（120 個請求）、第 1 張不放 large-2（199 個），
-# 共 319 個請求（全部 1,112 個的 29%）沒有模型服務。run.sbatch 讓它們指向沒有服務的網址，重播時直接算失敗。
+# 固定切分不能讓模型休眠。#102 oversub-prep 實測一張卡放不下 1 個 7B + 2 個 3B（每個模型在額度外多佔約 0.5 GiB，
+# 第 3 個開不起來），1 個 7B（0.6）+ 1 個 3B（0.3）撐得住，所以每張卡只放兩個，選請求最多的：
+#   第 0 張：large-0（296 個請求）、small-3（67 個）；不放 large-3（120）、small-0（46）
+#   第 1 張：large-1（262 個）、small-2（66 個）；不放 large-2（199）、small-1（56）
+# 共 421 個請求（全部 1,112 個的 38%）沒有模型服務。run.sbatch 讓它們指向沒有服務的網址，重播時直接算失敗。
 # run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
 mode: fixed
 max_model_len: 2048
 
 models:
-  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.54}
-  - {name: small-0, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}
-  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.23}
-  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.54}
-  - {name: small-1, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.23}
-  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.23}
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.6}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.3}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.6}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.3}

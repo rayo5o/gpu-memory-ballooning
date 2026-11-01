@@ -3,7 +3,7 @@
   1. prefill.csv 對 3B、7B 各有第 1 到 5 輪 × 6 種長度的量測，每次都量到時間
   2. 固定切分至少有一組撐住（fixed.txt 不是 none），那一組每個模型的 200 個請求全部成功、沒有模型掛掉。
      第一組（1 個 7B + 2 個 3B）撐不住是要量的結果，不算這次執行失敗
-  3. 超賣那組 18 個動作（叫醒、休眠、壓測）全部成功，每次壓測 200 個請求全部成功，沒有模型掛掉
+  3. 超賣那組 20 個動作（叫醒、休眠、壓測）全部成功，每次壓測 200 個請求全部成功，沒有模型掛掉
 用法：python3 experiments/oversub-prep/check.py <結果資料夾>
 """
 import sys
@@ -14,7 +14,7 @@ from result_checks import Check  # noqa: E402
 
 LENGTHS = 6  # prefill.py 的 LENGTHS
 RUNS = 5
-CYCLE_BENCHES = ("2-7B-a", "3-7B-a", "3-3B-a", "3-3B-b", "4-7B-b", "4-3B-a")  # cycle.py 的 STEPS
+CYCLE_BENCHES = ("2-7B-a", "3-7B-a", "3-3B-a", "4-7B-b", "4-3B-a", "5-7B-b", "5-3B-b")  # cycle.py 的 STEPS
 
 c = Check()
 rows = c.csv_rows("prefill.csv")
@@ -29,7 +29,7 @@ if c.require(fixed in ("fixed", "fixed-two"), "兩種固定切分都撐不住（
         c.bench_ok(f"{fixed}/bench-{name}.json", expected=200)
     c.launch_logs_ok(f"{fixed}/launch.log")
 
-cycle = c.csv_rows("cycle/cycle.csv", expected=18)
+cycle = c.csv_rows("cycle/cycle.csv", expected=20)
 for r in cycle:
     c.require(r["ok"] == "1", f"超賣步驟 {r['step']} {r['action']} {r['model']} 失敗")
 for name in CYCLE_BENCHES:

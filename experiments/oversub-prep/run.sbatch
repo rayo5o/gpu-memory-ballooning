@@ -2,7 +2,7 @@
 # 超賣主實驗的準備（issue #100），在一張卡上做三件事：
 #   1. 量 3B、7B 處理輸入（prefill）的速度，給 router 的 MODEL_TABLE 用（prefill.py，各 5 輪 × 6 種長度）
 #   2. 固定切分放 1 個 7B + 2 個 3B（fixed.yaml），三個一起壓測，看會不會爆記憶體；開不起來就改試 1 個 7B + 1 個 3B
-#   3. 2 個 7B + 2 個 3B 超賣（cycle.yaml），輪流休眠、喚醒、壓測，看休眠是不是真的還出記憶體（cycle.py）
+#   3. 2 個 7B + 2 個 3B 超賣（cycle.yaml），每次最多醒著 1 個 7B + 1 個 3B，輪流休眠、喚醒、壓測，看休眠是不是真的還出記憶體（cycle.py）
 # 輸出一律寫到 $RESULT_DIR（runner 會設定）。
 #SBATCH --job-name=vt-oversub-prep
 #SBATCH --partition=nvidia

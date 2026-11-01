@@ -3,13 +3,17 @@
 
 launch.py 先在同一張卡開 2 個 7B、2 個 3B（kvcached、休眠模式、就緒後立刻休眠），權重加起來約 40 GB，超過卡的 32 GB。
 本程式照下面的順序叫醒、壓測、休眠，每個動作之後記整張卡用掉多少記憶體，看休眠是不是真的把記憶體還出來、
-壓測後 PyTorch 留著的記憶體會不會擋住下一個模型醒來：
+壓測後 PyTorch 留著的記憶體會不會擋住下一個模型醒來。#102 實測一張卡同時最多醒著 1 個 7B + 1 個 3B，
+所以每一步最多醒著兩個，跟主實驗的讓位一樣先睡後醒：
 
   1. 全部睡著
   2. 叫醒 7B-a，單獨壓測，再讓它休眠
-  3. 叫醒 7B-a、3B-a、3B-b，三個一起壓測
-  4. 7B-a 休眠，叫醒 7B-b（輪替的情境），7B-b 和 3B-a 一起壓測
-  5. 全部休眠
+  3. 叫醒 7B-a、3B-a，兩個一起壓測，7B-a 休眠
+  4. 叫醒 7B-b（換掉 7B），7B-b 和 3B-a 一起壓測，3B-a 休眠
+  5. 叫醒 3B-b（換掉 3B），7B-b 和 3B-b 一起壓測，全部休眠
+  6. 全部睡著
+
+有一次叫醒失敗就停下來（不壓測醒不來的模型），每次壓測最多等 10 分鐘。
 
 結果寫到 <out>/cycle.csv：step, action, model, ok, seconds, gpu_mib。壓測結果是 <out>/cycle-<step>-<模型>.json。
 
@@ -19,15 +23,18 @@ import argparse
 import csv
 import json
 import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
 
 STEPS = [
     ("2", ["7B-a"], ["7B-a"], ["7B-a"]),  # (步驟, 叫醒, 壓測, 結束時休眠)
-    ("3", ["7B-a", "3B-a", "3B-b"], ["7B-a", "3B-a", "3B-b"], ["7B-a"]),
-    ("4", ["7B-b"], ["7B-b", "3B-a"], ["7B-b", "3B-a", "3B-b"]),
+    ("3", ["7B-a", "3B-a"], ["7B-a", "3B-a"], ["7B-a"]),
+    ("4", ["7B-b"], ["7B-b", "3B-a"], ["3B-a"]),
+    ("5", ["3B-b"], ["7B-b", "3B-b"], ["7B-b", "3B-b"]),
 ]
+BENCH_TIMEOUT_S = 600
 
 
 def gpu_mib(gpu: str) -> int:
@@ -79,17 +86,24 @@ def main() -> None:
         for name in wake:
             ok, s = power(models[name]["url"], "/wake_up")
             row(step, "wake", name, ok, s)
+            if not ok:
+                f.close()
+                sys.exit(f"步驟 {step} 叫醒 {name} 失敗，停止")
         procs = [(name, bench(models[name], args.out, step)) for name in load]
         t = time.perf_counter()
         for name, p in procs:
-            p.wait()
+            try:
+                p.wait(max(1.0, BENCH_TIMEOUT_S - (time.perf_counter() - t)))
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
         row(step, "bench_done", "+".join(load), all(p.returncode == 0 for _, p in procs), time.perf_counter() - t)
         time.sleep(5)
         row(step, "after_bench_idle")
         for name in sleep:
             ok, s = power(models[name]["url"], "/sleep?level=1")
             row(step, "sleep", name, ok, s)
-    row("5", "all_asleep")
+    row("6", "all_asleep")
     f.close()
 
 

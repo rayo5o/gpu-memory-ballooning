@@ -38,7 +38,7 @@ vLLM 要用 `--enable-sleep-mode` 啟動，並設 `VLLM_SERVER_DEV_MODE=1`。實
 
 ## 用之前要知道
 
-- prefill 速度（`__main__.py` 的 `MODEL_TABLE`）是估計值，還沒在 RTX 5090 上量過，會影響 `paper` 判斷誰來得及
+- prefill 速度（`__main__.py` 的 `MODEL_TABLE`）：3B、7B 是 RTX 5090 實測值（#102），0.5B、1.5B 還是估計值。3B、7B 實測比原本的估計快約 3.5 倍，0.5B、1.5B 可能也估得偏慢，會影響 `paper` 判斷誰來得及
 - 權重大小與每個 token 的 KV 大小由 Qwen2.5 的 config 算出；每張卡以 32 GiB、保留 4 GiB 計
 - prompt 的 token 數用字數估，只適用 `traces/` 的「Hello」重複流量
 - 「回第一個字」以後端回的第一段串流資料為準
