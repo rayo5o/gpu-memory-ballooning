@@ -15,6 +15,8 @@ author  照作者公開程式（docs/論文與程式差異.md 的 L01、L04、G0
 沒給 MemoryBudget 時（#16 的主實驗、sim/），請求一到就立刻喚醒，不看記憶體。
 給了 MemoryBudget 時（#100 的超賣實驗），三種做法共用同一套喚醒規則：同卡醒著的模型加上它放得下才喚醒；
 放不下就讓同卡手上沒有請求、最久沒收到請求的模型休眠（讓位），讓了還不夠就等，下一輪再試。
+MemoryBudget 再給 max_awake_s 時（#112），連續醒著超過這麼久的模型也可以被換下：同卡最早在等的模型要它讓位才放得下，
+就先不送它的新請求（暫停），等它手上送出的請求做完再休眠；沒送的請求留著，它排到等待隊伍最後面。
 """
 
 import heapq
@@ -45,6 +47,7 @@ class MemoryBudget:
 
     usable_bytes: int
     overhead_bytes: int
+    max_awake_s: float | None = None  # 連續醒著最多幾秒，超過且同卡有模型在等就換人（#112）；None 表示只讓閒置的模型讓位
 
 
 @dataclass
@@ -79,6 +82,8 @@ class Policy:
         self.active: dict[str, int] = {s.name: 0 for s in specs}  # 送出後還沒結束的請求
         # 還沒收到請求的模型從 router 啟動（時間 0）開始算閒置，不然一啟動就會被當成閒置太久
         self.last_arrival: dict[str, float] = {s.name: 0.0 for s in specs}
+        self.awake_since: dict[str, float] = {s.name: 0.0 for s in specs}  # 這次醒來的時間，算連續醒著多久
+        self.held: set[str] = set()  # 時間到、等著換下的模型：這一輪不送它的請求
         self.pending: dict[str, Pending] = {}
 
     def arrive(self, item: Pending) -> list[str]:
@@ -120,37 +125,72 @@ class Policy:
         raise NotImplementedError
 
     def decide(self, now_s: float) -> Decision:
+        self.held = self._expired_to_hold(now_s)
         d = self._decide(now_s)
         if self.memory is not None:
-            self._wake_with_room(d)
+            self._wake_with_room(d, now_s)
         return d
 
     def _footprint(self, name: str) -> int:
         return self.specs[name].weight_bytes + self.memory.overhead_bytes
 
-    def _wake_with_room(self, d: Decision) -> None:
-        """先等先喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。"""
+    def _make_room(self, name: str, extra: set[str]) -> list[str] | None:
+        """要喚醒 name 得讓哪些同卡模型休眠；讓了還放不下就回傳 None。
+        先讓閒置最久的，不夠再讓 extra 裡手上還有請求的模型，醒最久的先讓。"""
+        gpu = self.specs[name].gpu
+        on_gpu = [o for o in self.specs if self.specs[o].gpu == gpu and self.awake[o]]
+        free = self.memory.usable_bytes - sum(self._footprint(o) for o in on_gpu)
+        need = self._footprint(name)
+        idle = sorted((o for o in on_gpu if not self._busy(o)), key=lambda o: (self.last_arrival[o], o))
+        busy = sorted((o for o in on_gpu if o in extra and self._busy(o)), key=lambda o: (self.awake_since[o], o))
+        evict = []
+        for o in idle + busy:
+            if free >= need:
+                break
+            evict.append(o)
+            free += self._footprint(o)
+        return evict if free >= need else None
+
+    def _expired_to_hold(self, now_s: float) -> set[str]:
+        """每張卡最早在等的模型，若要「連續醒著超過 max_awake_s」的模型讓位才放得下，就暫停送那些模型的請求。
+        只看最早在等的那一個，後面的照順序等，不插隊。"""
+        if self.memory is None or self.memory.max_awake_s is None:
+            return set()
+        expired = {o for o in self.specs if self.awake[o] and now_s - self.awake_since[o] >= self.memory.max_awake_s}
+        held, seen = set(), set()
         for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
             gpu = self.specs[name].gpu
-            on_gpu = [o for o in self.specs if self.specs[o].gpu == gpu and self.awake[o]]
-            free = self.memory.usable_bytes - sum(self._footprint(o) for o in on_gpu)
-            need = self._footprint(name)
-            evict = []
-            for o in sorted((o for o in on_gpu if not self._busy(o)), key=lambda o: (self.last_arrival[o], o)):
-                if free >= need:
-                    break
-                evict.append(o)
-                free += self._footprint(o)
-            if free < need:
+            if gpu in seen:
                 continue
+            seen.add(gpu)
+            evict = self._make_room(name, expired) or []
+            held.update(o for o in evict if self._busy(o))
+        return held
+
+    def _wake_with_room(self, d: Decision, now_s: float) -> None:
+        """先等先喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。
+        暫停中的模型手上送出的請求都做完了，也可以讓位。"""
+        for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
+            drained = {o for o in self.held if self.active[o] == 0}
+            evict = self._make_room(name, drained)
+            if evict is None:
+                continue
+            expired = []
             for o in evict:
                 self.awake[o] = False
                 d.sleep.append(o)
+                if self._busy(o):  # 時間到被換下、還有沒送的請求：排到隊伍最後，等下次輪到再醒
+                    self.want_wake.setdefault(o, now_s)
+                    expired.append(o)
             self.awake[name] = True
+            self.awake_since[name] = now_s
             del self.want_wake[name]
             d.wake.append(name)
             if evict:
-                d.notes.append({"event": "make_room", "wake": name, "evict": evict})
+                note = {"event": "make_room", "wake": name, "evict": evict}
+                if expired:
+                    note["expired"] = expired
+                d.notes.append(note)
 
 
 class NaivePolicy(Policy):
@@ -165,10 +205,15 @@ class NaivePolicy(Policy):
 
     def _decide(self, now_s: float) -> Decision:
         d = Decision()
+        held: deque[str] = deque()
         while self.queue:
             request_id = self.queue.popleft()
+            if self.pending[request_id].model in self.held:
+                held.append(request_id)
+                continue
             self._sent(request_id)
             d.dispatch.append(request_id)
+        self.queue = held
         return d
 
 
@@ -195,6 +240,9 @@ class PaperPolicy(Policy):
     def _decide(self, now_s: float) -> Decision:
         d = Decision()
         for gpu, queue in self.queues.items():
+            # 暫停中的模型（#112）這輪不排它的請求，排完再放回佇列
+            held = [r for r in queue.pending if r.model_id in self.held]
+            queue.pending = [r for r in queue.pending if r.model_id not in self.held]
             # 已經超過期限的請求不論怎麼排都來不及，直接送出，記為逾期
             late = [r for r in queue.pending if r.deadline_s < now_s]
             queue.pending = [r for r in queue.pending if r.deadline_s >= now_s]
@@ -205,6 +253,7 @@ class PaperPolicy(Policy):
             if late:
                 d.notes.append({"event": "late", "gpu": gpu, "requests": [r.request_id for r in late]})
             queue.events.clear()
+            queue.pending += held
         if self.next_placement_s is None:
             self.next_placement_s = now_s + self.placement_period_s
         elif now_s >= self.next_placement_s:
@@ -255,7 +304,7 @@ class AuthorPolicy(Policy):
         while self.heap:
             entry = heapq.heappop(self.heap)
             model = self.pending[entry[2]].model
-            if snapshot[model] > self.BACKEND_QUEUE_LIMIT:
+            if model in self.held or snapshot[model] > self.BACKEND_QUEUE_LIMIT:
                 skipped.append(entry)
                 continue
             self._sent(entry[2])

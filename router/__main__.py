@@ -4,6 +4,7 @@
   python3 -m router --endpoints <launch.py 寫出的 endpoints.json> --policy paper --out-dir <輸出資料夾>
 router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指向 router），把它交給重播程式的 --endpoints。
 超賣實驗（#100）再加 --usable-gib、--overhead-gib：喚醒前先看記憶體放不放得下，放不下就讓位，見 policies.py。
+再加 --max-awake-s（#112）：連續醒著超過這麼多秒、同卡有模型在等，就換人。
 endpoints.json 裡標了 asleep 的模型（launch.py 的 sleep_after_start），router 一開始就當它在睡。
 """
 
@@ -46,6 +47,7 @@ def main() -> None:
     ap.add_argument("--ttft-slo-s", type=float, default=2)
     ap.add_argument("--usable-gib", type=float, help="超賣用：每張卡給醒著的模型用多少 GiB（權重 + 固定開銷的加總上限）")
     ap.add_argument("--overhead-gib", type=float, default=1.0, help="超賣用：每個醒著的模型在權重以外固定佔多少 GiB")
+    ap.add_argument("--max-awake-s", type=float, help="超賣用：每個模型連續醒著最多幾秒，超過且同卡有模型在等就換人（#112）")
     ap.add_argument("--port", type=int, default=18200)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
@@ -57,7 +59,7 @@ def main() -> None:
         {"name": s.name, "gpu": s.gpu, "url": f"http://127.0.0.1:{args.port}"} for s in specs]}
     memory = None
     if args.usable_gib is not None:
-        memory = MemoryBudget(int(args.usable_gib * GiB), int(args.overhead_gib * GiB))
+        memory = MemoryBudget(int(args.usable_gib * GiB), int(args.overhead_gib * GiB), args.max_awake_s)
     policy = make_policy(args.policy, specs, args.ttft_slo_s, memory)
     for m in endpoints["models"]:
         policy.awake[m["name"]] = not m.get("asleep", False)

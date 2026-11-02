@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import aiohttp
+import pytest
 from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -176,6 +177,74 @@ def test_budget_waits_when_everyone_is_busy():
     n.finished("b", got_first_token=False)
     d = n.decide(4)
     assert d.sleep == ["b"] and d.wake == ["c"]
+
+
+# 連續醒著的時間上限（#112）：a、b 在 t=2 醒來且一直有請求，c 在 t=3 開始等，上限 10 秒
+CAPPED = MemoryBudget(usable_bytes=22 * GiB, overhead_bytes=1 * GiB, max_awake_s=10)
+POLICIES = {
+    "naive": lambda: NaivePolicy(OVER, 2, CAPPED),
+    "author": lambda: AuthorPolicy(OVER, 2, CAPPED),
+    "paper": lambda: PaperPolicy(OVER, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1,
+                                 placement_period_s=1000, memory=CAPPED),
+}
+
+
+def busy_ab_waiting_c(policy):
+    asleep(policy)
+    policy.arrive(Pending("r1", "a", 1, 10, 10))
+    policy.arrive(Pending("r2", "b", 2, 10, 10))
+    policy.decide(2)
+    policy.arrive(Pending("r3", "c", 3, 10, 10))
+    return policy
+
+
+@pytest.mark.parametrize("name", POLICIES)
+def test_max_awake_holds_expired_model_then_swaps_after_drain(name):
+    p = busy_ab_waiting_c(POLICIES[name]())
+    p.arrive(Pending("r4", "a", 5, 10, 10))
+    d = p.decide(5)
+    # 還沒滿 10 秒：照舊不能讓位，a 的新請求照送
+    assert "r4" in d.dispatch and d.wake == [] and p.held == set()
+    p.finished("a", got_first_token=False)  # r1 做完，a 手上還有 r4
+    p.arrive(Pending("r5", "a", 12.5, 10, 10))
+    d = p.decide(12.5)
+    # a 醒滿 10 秒、c 在等：暫停送 a 的新請求，但 r4 還在跑，先不換
+    assert p.held == {"a"} and "r5" not in d.dispatch and d.sleep == [] and d.wake == []
+    p.finished("a", got_first_token=False)  # r4 做完
+    d = p.decide(13)
+    assert d.sleep == ["a"] and d.wake == ["c"]
+    assert d.notes[-1] == {"event": "make_room", "wake": "c", "evict": ["a"], "expired": ["a"]}
+    # a 還有沒送的 r5，排到隊伍最後等下次醒；r5 下一輪送出，等 a 醒來才轉給後端
+    assert p.want_wake == {"a": 13} and p.awake_since["c"] == 13
+    d = p.decide(13.1)
+    # 換 a 在等，b 也醒滿 10 秒了，輪到 b 暫停
+    assert d.dispatch == ["r5"] and p.held == {"b"}
+
+
+def test_max_awake_does_not_hold_when_nobody_waits():
+    n = asleep(NaivePolicy(OVER, 2, CAPPED))
+    n.arrive(Pending("r1", "a", 1, 10, 10))
+    n.decide(1)
+    n.arrive(Pending("r2", "a", 50, 10, 10))
+    d = n.decide(50)
+    assert d.dispatch == ["r2"] and n.held == set()
+
+
+def test_max_awake_only_holds_models_whose_leave_makes_room():
+    # 卡上可用 22 GiB：big 佔 20、s1 和 s2 各佔 5。s1 在 t=1 醒、s2 在 t=4 醒，都一直有請求，big 在等
+    specs = [ModelSpec("big", 0, 19 * GiB, 28672, 2048), ModelSpec("s1", 0, 4 * GiB, 28672, 2048),
+             ModelSpec("s2", 0, 4 * GiB, 28672, 2048)]
+    n = asleep(NaivePolicy(specs, 2, CAPPED))
+    n.arrive(Pending("r1", "s1", 1, 10, 10))
+    n.decide(1)
+    n.arrive(Pending("r2", "s2", 4, 10, 10))
+    n.decide(4)
+    n.arrive(Pending("r3", "big", 5, 10, 10))
+    n.decide(11.5)
+    # 只有 s1 滿 10 秒，但只讓 s1 下來還是放不下 big，暫停它也沒用，所以不暫停
+    assert n.held == set()
+    n.decide(14.5)
+    assert n.held == {"s1", "s2"}
 
 
 def test_router_wakes_only_after_make_room_sleep_finishes(tmp_path):
