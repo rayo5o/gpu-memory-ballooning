@@ -230,3 +230,42 @@ def test_router_wakes_only_after_make_room_sleep_finishes(tmp_path):
     # a、b 都從沒收到請求，名字排前面的 a 讓位；a 睡完才叫醒 c，c 醒了才轉送
     assert calls == [("/sleep-start", "a"), ("/sleep-end", "a"), ("/wake_up-start", "c"), ("/wake_up-end", "c"),
                      ("chat", "c")]
+
+
+def test_router_never_overlaps_power_calls_on_same_gpu(tmp_path):
+    calls = []
+
+    def power(model):
+        async def handler(request):
+            calls.append((request.path + "-start", model))
+            await asyncio.sleep(0.2 if request.path == "/wake_up" else 0)
+            calls.append((request.path + "-end", model))
+            return web.json_response({})
+        return handler
+
+    async def run():
+        runners, backends = [], {}
+        for i, spec in enumerate(OVER):
+            app = web.Application()
+            app.router.add_post("/sleep", power(spec.name))
+            app.router.add_post("/wake_up", power(spec.name))
+            runner = web.AppRunner(app)
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", 18340 + i).start()
+            runners.append(runner)
+            backends[spec.name] = f"http://127.0.0.1:{18340 + i}"
+        router = Router(NaivePolicy(OVER, 2, BUDGET), backends, tmp_path / "events.jsonl")
+        await router.start()
+        try:
+            router.power("c", "wake")
+            await asyncio.sleep(0.05)  # c 喚醒到一半
+            router.power("b", "sleep")
+            await asyncio.gather(*router.power_tasks)
+        finally:
+            await router.stop()
+            for runner in runners:
+                await runner.cleanup()
+
+    asyncio.run(run())
+    # #107：b 的休眠若跟 c 的喚醒重疊，vLLM 會看到整張卡記憶體變少而掛掉，所以要等 c 醒完
+    assert calls == [("/wake_up-start", "c"), ("/wake_up-end", "c"), ("/sleep-start", "b"), ("/sleep-end", "b")]
