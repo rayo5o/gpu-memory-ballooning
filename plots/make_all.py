@@ -169,20 +169,25 @@ def plot_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
 MAIN_MODES = {
     "fixed": (SERIES[1], "o", "固定切分（對照組）"),
     "kvcached": (SERIES[0], "s", "只開 kvcached"),
+    # 超賣實驗沒有 kvcached 這條線，naive 扮演同一個角色（只借記憶體、不排程），沿用它的顏色
+    "naive": (SERIES[0], "s", "單純隨用隨借"),
     "paper": (SERIES[2], "^", "論文的排程"),
     "author": (SERIES[3], "D", "作者程式的做法"),
 }
 
 
-def plot_main(modes: dict, out_dir: Path) -> list[Path]:
+def plot_main(modes: dict, out_dir: Path, *, title: str = "8 個模型擠在 2 張卡，重播真實流量",
+              attainment_min: float = 80, notes: tuple[str, str] = ("", "")) -> list[Path]:
     """左：2 秒內回應的比例；右：最慢 5% 請求的 TTFT。點是 3 輪平均，直線範圍是 3 輪的最小到最大。"""
+    ticks = sorted({s for m in modes.values() for s in m})
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
     for field, ax in (("attainment", axes[0]), ("ttft_p95_s", axes[1])):
         for mode, (color, marker, label) in MAIN_MODES.items():
             if mode not in modes:
                 continue
-            speeds = sorted(modes[mode])
-            vals = [[r[field] for r in modes[mode][s] if r[field] is not None] for s in speeds]
+            # 整輪沒有成功的請求就沒有 p95，那個點不畫
+            points = [(s, [r[field] for r in modes[mode][s] if r[field] is not None]) for s in sorted(modes[mode])]
+            speeds, vals = zip(*[(s, v) for s, v in points if v]) if any(v for _, v in points) else ((), ())
             scale = 100 if field == "attainment" else 1
             means = [sum(v) / len(v) * scale for v in vals]
             lows = [m - min(v) * scale for m, v in zip(means, vals)]
@@ -190,7 +195,7 @@ def plot_main(modes: dict, out_dir: Path) -> list[Path]:
             ax.errorbar(speeds, means, yerr=[lows, highs], color=color, marker=marker, ms=6, lw=2,
                         capsize=3, label=label)
         ax.set_xscale("log", base=2)
-        ax.set_xticks([2, 4, 8, 16], ["2", "4", "8", "16"])
+        ax.set_xticks(ticks, [str(t) for t in ticks])
         ax.set_xlabel("流量播放速度（倍）")
     perfect = [MAIN_MODES[m][2] for m in MAIN_MODES
                if m in modes and all(r["attainment"] == 1 for rs in modes[m].values() for r in rs)]
@@ -198,7 +203,7 @@ def plot_main(modes: dict, out_dir: Path) -> list[Path]:
         # 每輪都 100% 的做法線會完全疊在一起，寫出來免得以為少畫了
         axes[0].text(0.5, 0.6, "、".join(perfect) + "\n每次都 100%，線重疊", transform=axes[0].transAxes,
                      ha="center", va="top", fontsize=8, color=TEXT_MUTED)
-    axes[0].set_ylim(80, 101)
+    axes[0].set_ylim(attainment_min, 101)
     axes[0].set_ylabel("2 秒內出現第一個字的請求（%）")
     axes[0].set_title("TTFT 達標比例", loc="left", fontsize=11)
     axes[1].axhline(2, color=TEXT_MUTED, lw=1, ls="--")
@@ -207,7 +212,10 @@ def plot_main(modes: dict, out_dir: Path) -> list[Path]:
     axes[1].set_ylabel("秒")
     axes[1].set_title("最慢 5% 請求的 TTFT（p95）", loc="left", fontsize=11)
     axes[0].legend(fontsize=9, loc="lower left")
-    fig.suptitle("8 個模型擠在 2 張卡，重播真實流量", x=0.02, ha="left", color=TEXT)
+    for ax, note, y in zip(axes, notes, (0.35, 0.08)):
+        if note:
+            ax.text(0.97, y, note, transform=ax.transAxes, ha="right", va="bottom", fontsize=8, color=TEXT_MUTED)
+    fig.suptitle(title, x=0.02, ha="left", color=TEXT)
     return [save(fig, out_dir / "main_attainment.png")]
 
 
@@ -222,6 +230,13 @@ def plot_main_router(result_dir: Path, out_dir: Path) -> list[Path]:
     if baselines:
         modes = {**data.load_replay_results(baselines[-1]), **modes}
     return plot_main(modes, out_dir)
+
+
+def plot_main_oversub(result_dir: Path, out_dir: Path) -> list[Path]:
+    """超賣主實驗（#100）：達標比例掉到 50% 多，y 軸從 0 開始。"""
+    return plot_main(data.load_replay_results(result_dir), out_dir, attainment_min=0,
+                     title="超賣：每張卡 2 個 7B + 2 個 3B，權重超過卡的記憶體",
+                     notes=("三種動態做法的線幾乎重疊", "固定切分只算放上卡的請求，\n沒放上卡的直接失敗、沒有 TTFT"))
 
 
 def make_replay_capacity_gb() -> float:
@@ -242,6 +257,7 @@ PLOTTERS = {
     "wake-latency": plot_wake_latency,
     "main-baseline": plot_main_baseline,
     "main-router": plot_main_router,
+    "main-oversub": plot_main_oversub,
 }
 
 
