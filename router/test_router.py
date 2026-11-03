@@ -338,3 +338,36 @@ def test_router_never_overlaps_power_calls_on_same_gpu(tmp_path):
     asyncio.run(run())
     # #107：b 的休眠若跟 c 的喚醒重疊，vLLM 會看到整張卡記憶體變少而掛掉，所以要等 c 醒完
     assert calls == [("/wake_up-start", "c"), ("/wake_up-end", "c"), ("/sleep-start", "b"), ("/sleep-end", "b")]
+
+
+def test_router_does_not_reuse_connection_idle_long_enough_for_vllm_to_close(tmp_path):
+    # 模擬 vLLM 剛好把閒置連線關掉：每條連線只回第一個要求，之後收到的要求不回、直接斷線
+    async def backend(reader, writer):
+        served = False
+        while await reader.readuntil(b"\r\n\r\n"):
+            if served:
+                break
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}")
+            await writer.drain()
+            served = True
+        writer.close()
+
+    async def run():
+        server = await asyncio.start_server(backend, "127.0.0.1", 18350)
+        router = Router(NaivePolicy(OVER, 2, BUDGET), {s.name: "http://127.0.0.1:18350" for s in OVER},
+                        tmp_path / "events.jsonl")
+        await router.start()
+        try:
+            router.power("a", "sleep")
+            await asyncio.gather(*router.power_tasks)
+            await asyncio.sleep(2.2)  # 閒置超過 2 秒：router 該開新連線。改回 aiohttp 預設的 15 秒，這裡會重用舊連線而失敗
+            router.power("a", "sleep")
+            await asyncio.gather(*router.power_tasks)
+        finally:
+            await router.stop()
+            server.close()
+            await server.wait_closed()
+
+    asyncio.run(run())
+    events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["ok"] for e in events if e["event"] == "sleep"] == [True, True]

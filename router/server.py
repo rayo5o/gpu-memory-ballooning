@@ -47,8 +47,11 @@ class Router:
         self.events.flush()
 
     async def start(self, _app=None) -> None:
+        # vLLM 會關掉閒置 5 秒的連線（VLLM_HTTP_TIMEOUT_KEEP_ALIVE），aiohttp 預設卻會重用閒置 15 秒內的連線，
+        # 撿到剛被關掉的連線就立刻 ServerDisconnectedError。#118 有休眠要求因此沒送到，router 以為它睡了，
+        # 接著喚醒同卡模型就爆記憶體。閒置超過 2 秒就不重用，改開新連線
         self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None),
-                                             connector=aiohttp.TCPConnector(limit=0))
+                                             connector=aiohttp.TCPConnector(limit=0, keepalive_timeout=2))
         self.loop_task = asyncio.create_task(self.tick_loop())
 
     async def stop(self, _app=None) -> None:
