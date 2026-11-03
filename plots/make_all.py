@@ -165,6 +165,67 @@ def plot_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
     return [save(fig, out_dir / "wake_vs_cold.png")]
 
 
+# switch-cost 的換卡做法，由快到慢。備份用藍色系、從頭開模型用橘色系，對照組用灰色
+SWITCH_METHODS = {
+    "inplace": ("#9a9893", "原地喚醒（對照組，不換卡）"),
+    "backup": (SERIES[0], "叫醒新卡上的備份"),
+    "backup_l2": ("#8db8ea", "叫醒深睡的備份再載入權重"),
+    "cold_eager": (SERIES[3], "新卡從頭開，跳過編譯"),
+    "cold_cached": (SERIES[1], "新卡從頭開，權重在快取"),
+    "cold_nocache": ("#a8441c", "新卡從頭開，權重不在快取"),
+}
+
+
+def plot_switch_cost(result_dir: Path, out_dir: Path) -> list[Path]:
+    rows = data.load_switch_cost(result_dir)
+    methods = [m for m in SWITCH_METHODS if any(m in r["time"] for r in rows)]
+    width = 0.8 / len(methods)
+    made = []
+
+    # 最快 0.17 秒、最慢 30 秒，差上百倍，用對數 y 軸才能畫在同一張
+    fig, ax = plt.subplots(figsize=(10, 4.8))
+    for i, m in enumerate(methods):
+        color, label = SWITCH_METHODS[m]
+        xs = [j + (i - (len(methods) - 1) / 2) * width for j in range(len(rows))]
+        ys = [sum(r["time"].get(m, [0])) / max(len(r["time"].get(m, [])), 1) for r in rows]
+        bars = ax.bar(xs, ys, width * 0.92, color=color, label=label)
+        bar_labels(ax, bars, "{:.1f}" if max(ys) >= 10 else "{:.2f}")
+    ax.set_yscale("log")
+    ticks = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]
+    ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+    ax.minorticks_off()
+    ax.set_ylim(0.1, 60)
+    ax.axhline(2, color=TEXT_MUTED, lw=1, ls="--")
+    ax.text(-0.5, 2, " 2 秒目標", ha="left", va="bottom", fontsize=8, color=TEXT_MUTED)
+    ax.set_xticks(range(len(rows)), [r["model"] for r in rows])
+    ax.grid(axis="x", visible=False)
+    ax.set_xlabel("模型參數量")
+    ax.set_ylabel("秒（對數刻度，5 次平均）")
+    ax.set_title("模型換到另一張卡，從決定搬到新卡回出第一個字", loc="left")
+    ax.legend(fontsize=8, loc="upper left", bbox_to_anchor=(0, -0.14), ncol=3)
+    made.append(save(fig, out_dir / "switch_time.png"))
+
+    # 備份睡著時的代價：主記憶體與那張卡的記憶體
+    backups = [m for m in ("backup", "backup_l2") if m in methods]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+    width = 0.8 / len(backups)
+    for ax, key, title in ((axes[0], "rss_gb", "備份睡著時佔的主記憶體"),
+                           (axes[1], "idle_gb", "備份睡著時那張卡用掉的記憶體")):
+        for i, m in enumerate(backups):
+            color, label = SWITCH_METHODS[m]
+            xs = [j + (i - (len(backups) - 1) / 2) * width for j in range(len(rows))]
+            bars = ax.bar(xs, [r[key].get(m, 0) for r in rows], width * 0.92, color=color, label=label)
+            bar_labels(ax, bars, "{:.1f}")
+        ax.set_xticks(range(len(rows)), [r["model"] for r in rows])
+        ax.grid(axis="x", visible=False)
+        ax.set_xlabel("模型參數量")
+        ax.set_ylabel("GB")
+        ax.set_title(title, loc="left", fontsize=11)
+    axes[0].legend(fontsize=8, loc="upper left")
+    made.append(save(fig, out_dir / "backup_memory.png"))
+    return made
+
+
 # 主實驗四種做法的顏色與名稱固定，不管哪張圖只畫到其中幾種
 MAIN_MODES = {
     "fixed": (SERIES[1], "o", "固定切分（對照組）"),
@@ -281,6 +342,7 @@ PLOTTERS = {
     "main-router": plot_main_router,
     "main-oversub": plot_main_oversub,
     "main-maxawake": plot_main_maxawake,
+    "switch-cost": plot_switch_cost,
 }
 
 

@@ -100,6 +100,25 @@ def load_wake_latency(result_dir: Path) -> list[dict]:
     return sorted(sizes.values(), key=lambda s: float(s["model"].rstrip("B")))
 
 
+def load_switch_cost(result_dir: Path) -> list[dict]:
+    """switch-cost 的 switch.csv，每種模型大小一筆：{"model", "time": {做法: 各次秒數}, "rss_gb": {做法: 備份睡著時的主記憶體},
+    "idle_gb": {做法: 搬卡前那張卡的記憶體}}。run=0 是探索做法失敗時的紀錄，不算。"""
+    sizes: dict[str, dict] = {}
+    with open(result_dir / "switch.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["run"] == "0" or not r["total_s"]:
+                continue
+            s = sizes.setdefault(r["model"], {"model": r["model"], "time": {}, "rss_gb": {}, "idle_gb": {}})
+            s["time"].setdefault(r["method"], []).append(float(r["total_s"]))
+            for key, col in (("rss_gb", "host_rss_mib"), ("idle_gb", "mem_idle_mib")):
+                if r[col]:
+                    s[key].setdefault(r["method"], []).append(float(r[col]) / MIB_PER_GB)
+    for s in sizes.values():
+        for key in ("rss_gb", "idle_gb"):
+            s[key] = {m: sum(v) / len(v) for m, v in s[key].items()}
+    return sorted(sizes.values(), key=lambda s: float(s["model"].rstrip("B")))
+
+
 def load_replay_results(result_dir: Path) -> dict[str, dict[int, list[dict]]]:
     """main-baseline、main-router、main-oversub 的 results.csv：{做法: {幾倍速: [每輪的 TTFT 達標比例與 p95]}}。"""
     modes: dict[str, dict[int, list[dict]]] = {}

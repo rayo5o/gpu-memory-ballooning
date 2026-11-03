@@ -80,6 +80,26 @@ def test_load_wake_latency(tmp_path):
     assert rows[1]["mem_sleep_gb"] == pytest.approx(2.162)
 
 
+def test_load_switch_cost(tmp_path):
+    (tmp_path / "switch.csv").write_text(
+        "model,method,run,total_s,ready_s,mem_idle_mib,mem_mib,host_rss_mib,n_req,n_fail,wait_mean_s,wait_max_s,note\n"
+        "7B,backup,1,0.66,0.64,1154,29836,31488,4,0,0.53,0.82,\n"
+        "7B,backup,2,0.65,0.64,1152,29836,31490,4,0,0.53,0.82,\n"
+        "7B,cold_cached,1,29.7,29.7,2,29998,,149,0,15.3,29.9,\n"
+        "0.5B,backup_l2,0,0.0,,,,,0,0,,,失敗：x\n"
+        "0.5B,inplace,1,0.17,0.15,992,29954,5794,1,0,0.2,0.2,\n",
+        encoding="utf-8",
+    )
+    rows = data.load_switch_cost(tmp_path)
+    assert [r["model"] for r in rows] == ["0.5B", "7B"]
+    # run=0 是探索做法失敗的紀錄，不算
+    assert "backup_l2" not in rows[0]["time"]
+    assert rows[1]["time"]["backup"] == [0.66, 0.65]
+    assert rows[1]["rss_gb"]["backup"] == pytest.approx(31.489)
+    assert "cold_cached" not in rows[1]["rss_gb"]
+    assert rows[1]["idle_gb"]["cold_cached"] == pytest.approx(0.002)
+
+
 def test_load_replay_results(tmp_path):
     (tmp_path / "results.csv").write_text(
         "mode,round,speedup,total,successful,overload,ttft_slo_attainment,ttft_p50_s,ttft_p95_s\n"
