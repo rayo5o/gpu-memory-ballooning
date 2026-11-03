@@ -64,6 +64,8 @@ class Router:
         self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None),
                                              connector=aiohttp.TCPConnector(limit=0, keepalive_timeout=2))
         self.loop_task = asyncio.create_task(self.tick_loop())
+        # events.jsonl 的時間是啟動後的秒數；記下對應的 Unix 時間，才能跟實驗腳本記的時間對齊
+        self.log(event="start", epoch=round(time.time() - self.now(), 3))
 
     async def stop(self, _app=None) -> None:
         if self.loop_task:
