@@ -1,0 +1,17 @@
+# main-oversub 的動態做法（naive、paper、author）用的模型設定（issue #100）：8 個模型擠在 2 張卡，名稱、分卡跟 #16 相同，
+# 但換成大模型：large-* 是 7B、small-* 是 3B。每張卡 2 個 7B + 2 個 3B，權重約 40 GiB，超過卡的 32 GB，不可能同時醒著。
+# 開 kvcached 與休眠模式，每個模型就緒後立刻休眠才開得了下一個；之後由 router 決定誰醒著。
+# run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-0, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-3, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-1, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-2, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
