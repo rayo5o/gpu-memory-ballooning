@@ -29,3 +29,4 @@ python3 plots/make_all.py
 | main-baseline | `main_attainment.png` | 主實驗：各做法在不同播放速度下的 TTFT 達標比例與最慢 5% 的 TTFT |
 | main-router | `main_attainment.png` | 主實驗四種做法合在一張（加上最新一份 main-baseline） |
 | main-oversub | `main_attainment.png` | 超賣主實驗：固定切分、單純隨用隨借、兩種排程在 1 到 8 倍速的達標比例與 p95 |
+| main-maxawake | `main_attainment.png` | 讓位加上時間上限（N = 5、20 秒）跟 main-oversub 的四種做法畫在同一張 |

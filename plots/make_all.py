@@ -177,12 +177,15 @@ MAIN_MODES = {
 
 
 def plot_main(modes: dict, out_dir: Path, *, title: str = "8 個模型擠在 2 張卡，重播真實流量",
-              attainment_min: float = 80, notes: tuple[str, str] = ("", "")) -> list[Path]:
-    """左：2 秒內回應的比例；右：最慢 5% 請求的 TTFT。點是 3 輪平均，直線範圍是 3 輪的最小到最大。"""
+              attainment_min: float = 80, notes: tuple[str, str] = ("", ""), styles: dict | None = None,
+              notes_y: tuple[float, float] = (0.35, 0.08)) -> list[Path]:
+    """左：2 秒內回應的比例；右：最慢 5% 請求的 TTFT。點是 3 輪平均，直線範圍是 3 輪的最小到最大。
+    styles 是 {做法: (顏色, 標記, 圖例名稱, 線型)}，圖例名稱給 None 就不列進圖例；沒給就用 MAIN_MODES、實線。"""
+    styles = styles or {m: (*v, "-") for m, v in MAIN_MODES.items()}
     ticks = sorted({s for m in modes.values() for s in m})
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
     for field, ax in (("attainment", axes[0]), ("ttft_p95_s", axes[1])):
-        for mode, (color, marker, label) in MAIN_MODES.items():
+        for mode, (color, marker, label, ls) in styles.items():
             if mode not in modes:
                 continue
             # 整輪沒有成功的請求就沒有 p95，那個點不畫
@@ -190,15 +193,16 @@ def plot_main(modes: dict, out_dir: Path, *, title: str = "8 個模型擠在 2 �
             speeds, vals = zip(*[(s, v) for s, v in points if v]) if any(v for _, v in points) else ((), ())
             scale = 100 if field == "attainment" else 1
             means = [sum(v) / len(v) * scale for v in vals]
-            lows = [m - min(v) * scale for m, v in zip(means, vals)]
-            highs = [max(v) * scale - m for m, v in zip(means, vals)]
-            ax.errorbar(speeds, means, yerr=[lows, highs], color=color, marker=marker, ms=6, lw=2,
+            # 3 輪數字一樣時平均會有浮點誤差，範圍可能算出極小的負數，matplotlib 不接受
+            lows = [max(m - min(v) * scale, 0) for m, v in zip(means, vals)]
+            highs = [max(max(v) * scale - m, 0) for m, v in zip(means, vals)]
+            ax.errorbar(speeds, means, yerr=[lows, highs], color=color, marker=marker, ms=6, lw=2, ls=ls,
                         capsize=3, label=label)
         ax.set_xscale("log", base=2)
         ax.set_xticks(ticks, [str(t) for t in ticks])
         ax.set_xlabel("流量播放速度（倍）")
-    perfect = [MAIN_MODES[m][2] for m in MAIN_MODES
-               if m in modes and all(r["attainment"] == 1 for rs in modes[m].values() for r in rs)]
+    perfect = [styles[m][2] for m in styles
+               if m in modes and styles[m][2] and all(r["attainment"] == 1 for rs in modes[m].values() for r in rs)]
     if len(perfect) > 1:
         # 每輪都 100% 的做法線會完全疊在一起，寫出來免得以為少畫了
         axes[0].text(0.5, 0.6, "、".join(perfect) + "\n每次都 100%，線重疊", transform=axes[0].transAxes,
@@ -212,7 +216,7 @@ def plot_main(modes: dict, out_dir: Path, *, title: str = "8 個模型擠在 2 �
     axes[1].set_ylabel("秒")
     axes[1].set_title("最慢 5% 請求的 TTFT（p95）", loc="left", fontsize=11)
     axes[0].legend(fontsize=9, loc="lower left")
-    for ax, note, y in zip(axes, notes, (0.35, 0.08)):
+    for ax, note, y in zip(axes, notes, notes_y):
         if note:
             ax.text(0.97, y, note, transform=ax.transAxes, ha="right", va="bottom", fontsize=8, color=TEXT_MUTED)
     fig.suptitle(title, x=0.02, ha="left", color=TEXT)
@@ -239,6 +243,24 @@ def plot_main_oversub(result_dir: Path, out_dir: Path) -> list[Path]:
                      notes=("三種動態做法的線幾乎重疊", "固定切分只算放上卡的請求，\n沒放上卡的直接失敗、沒有 TTFT"))
 
 
+def plot_main_maxawake(result_dir: Path, out_dir: Path) -> list[Path]:
+    """讓位加上時間上限（#112），跟最新一份 main-oversub（#100）畫在同一張。
+    顏色是做法、線型是上限：實線沒有上限（#100）、虛線 N = 20 秒、點線 N = 5 秒。"""
+    modes = data.load_replay_results(result_dir)
+    oversub = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "main-oversub")
+    if oversub:
+        modes = {**data.load_replay_results(oversub[-1]), **modes}
+    styles = {m: (*MAIN_MODES[m], "-") for m in ("fixed", "naive", "paper", "author")}
+    for n, ls in ((20, "--"), (5, ":")):
+        for m in ("naive", "paper", "author"):
+            color, marker, _ = MAIN_MODES[m]
+            styles[f"{m}_n{n}"] = (color, marker, None, ls)
+    return plot_main(modes, out_dir, attainment_min=0, styles=styles,
+                     title="超賣時限制連續醒著的時間：換人越勤，達標越少",
+                     notes=("線型：實線沒有上限、虛線 N = 20 秒、點線 N = 5 秒\n同一種線型的三種做法幾乎重疊",
+                            "固定切分只算放上卡的請求"), notes_y=(0.86, 0.08))
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -258,6 +280,7 @@ PLOTTERS = {
     "main-baseline": plot_main_baseline,
     "main-router": plot_main_router,
     "main-oversub": plot_main_oversub,
+    "main-maxawake": plot_main_maxawake,
 }
 
 
