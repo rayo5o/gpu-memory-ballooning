@@ -25,11 +25,20 @@ def field(body: str, label: str) -> str:
     return value
 
 
+def repeat_count(text: str) -> int | None:
+    """優先取「N 次」的 N，沒寫「次」才取開頭的數字。只取第一個數字會抓到「0.5B」這類模型大小的 0。"""
+    m = re.search(r"(?<![\d.])(\d+)\s*次", text) or re.match(r"\s*(\d+)(?![\d.])", text)
+    return int(m.group(1)) if m else None
+
+
 def from_issue(body: str) -> str:
     field(body, "對照組")
-    repeats = re.search(r"\d+", field(body, "每種設定跑幾次"))
-    if not repeats or int(repeats.group()) < MIN_REPEATS:
-        sys.exit(f"錯誤：每種設定至少要跑 {MIN_REPEATS} 次，結果才能比較。改好 issue 內文後重新貼上 needs-gpu-run 標籤")
+    text = field(body, "每種設定跑幾次")
+    repeats = repeat_count(text)
+    if repeats is None or repeats < MIN_REPEATS:
+        got = "認不出次數" if repeats is None else f"認成 {repeats} 次"
+        sys.exit(f"錯誤：每種設定至少要跑 {MIN_REPEATS} 次，結果才能比較。「每種設定跑幾次」填的是「{text}」，{got}"
+                 "（請寫成「5 次」或以數字開頭）。改好 issue 內文後重新貼上 needs-gpu-run 標籤")
     return field(body, "實驗腳本")
 
 
