@@ -9,8 +9,8 @@ vLLM 休眠時會比對整張卡的剩餘記憶體，同卡另一個模型同時
 policy 決定搬時先叫原卡那份休眠，再對調兩個網址，之後的喚醒和請求都送到新卡那份。
 休眠、喚醒要送去哪個網址、排哪張卡的隊，在決定的當下就定好，不會因為之後換網址而送錯。
 
-給 reject_after_s 時，請求在 router 裡等超過這麼久還沒送進 vLLM，就回 503（太忙），不再等。
-已經送進 vLLM 的請求不中斷。
+給 reject_after_s 時，請求從到達算起超過這麼久還沒回第一個字，就回 503（太忙），不再等：
+還在 router 排隊的直接取消；已經送進 vLLM 的關掉連線，vLLM 會中止它。回了第一個字之後就照常做完。
 """
 
 import asyncio
@@ -144,10 +144,27 @@ class Router:
         try:
             async with self.session.post(self.backends[model] + "/v1/chat/completions", data=body,
                                          headers={"Content-Type": "application/json"}) as upstream:
+                chunks = upstream.content.iter_any()
+                first = b""
+                if upstream.status == 200 and self.reject_after_s is not None:
+                    # 先等第一段資料再回標頭，來不及就還能改回 503
+                    try:
+                        first = await asyncio.wait_for(chunks.__anext__(),
+                                                       max(item.arrival_s + self.reject_after_s - self.now(), 0))
+                    except StopAsyncIteration:
+                        pass
+                    except asyncio.TimeoutError:
+                        upstream.close()  # 關掉連線，vLLM 會中止這個請求
+                        self.log(event="reject", model=model, request=item.request_id, stage="first_token")
+                        return web.json_response({"error": "太忙，請稍後再試"}, status=503)
                 response.set_status(upstream.status)
                 response.content_type = upstream.content_type
                 await response.prepare(request)
-                async for chunk in upstream.content.iter_any():
+                if first:
+                    got_first = True
+                    self.policy.first_token(model)
+                    await response.write(first)
+                async for chunk in chunks:
                     if not got_first:
                         got_first = True
                         self.policy.first_token(model)

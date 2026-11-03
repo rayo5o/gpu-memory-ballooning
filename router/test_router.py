@@ -558,3 +558,44 @@ def test_load_specs_pairs_backup_with_its_model():
     for bad in (dict(gpu=0), dict(model="Qwen/Qwen2.5-3B-Instruct"), dict(backup_of="nope")):
         with pytest.raises(ValueError):
             load_specs({"models": [eps["models"][0], dict(eps["models"][1], **bad)]})
+
+
+def test_router_rejects_and_aborts_request_without_first_token_in_time(tmp_path):
+    seen = []
+
+    async def slow_chat(request):
+        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        await resp.prepare(request)  # vLLM 先回標頭，第一個字晚到
+        try:
+            await asyncio.sleep(0.6)
+            await resp.write(b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n')
+            await resp.write(b"data: [DONE]\n\n")
+            seen.append("finished")
+        except (ConnectionResetError, asyncio.CancelledError):
+            seen.append("aborted")
+        return resp
+
+    async def run():
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", slow_chat)
+        runners = await serve_apps({18380: app})
+        policy = NaivePolicy(SPECS, 2)
+        router = Router(policy, {s.name: "http://127.0.0.1:18380" for s in SPECS}, tmp_path / "events.jsonl",
+                        reject_after_s=0.2)
+        runners += await serve_apps({18381: router.app()})
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.post("http://127.0.0.1:18381/v1/chat/completions",
+                                  json=dict(CHAT, model="small-0")) as r:
+                    status = r.status
+            await asyncio.sleep(0.8)  # 等後端那邊發現連線斷了
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return status, policy
+
+    status, policy = asyncio.run(run())
+    assert status == 503 and seen == ["aborted"]
+    assert policy.active["small-0"] == 0 and policy.waiting_first_token["small-0"] == 0
+    events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["stage"] for e in events if e["event"] == "reject"] == ["first_token"]
