@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | `real-2gpu.jsonl` | 2 張卡 | `large-0`、`large-1`、`small-0`、`small-1` | 877 | 1.5 |
 | `real-4gpu.jsonl` | 4 張卡 | `large-0` 到 `large-3`、`small-0` 到 `small-3` | 1,112 | 1.9 |
+| `real-8gpu.jsonl` | 8 張卡 | `large-0` 到 `large-7`、`small-0` 到 `small-7` | 1,380 | 2.3 |
 
 模型名稱對應 `launch/` 每張卡一大一小的設定。格式是重播程式讀的 JSONL，欄位定義見 [replay/README.md](../replay/README.md#給-11-的-jsonl-格式)。
 請求量要加大時不用改檔案，用重播程式的 `--time-scale`（例如 0.5 是兩倍速）。
@@ -35,6 +36,8 @@ G 張卡只開得了 2G 個模型，所以取請求數前 2G 名，到達時間�
 | `small-2` | `dummy-lora-7b-rank-8-4` | 66 |
 | `small-1` | `dummy-lora-7b-rank-8-7` | 56 |
 | `small-0` | `dummy-lora-7b-rank-8-15` | 46 |
+
+「規模」是每卡一大一小時要幾張卡。8 卡版是 #114 拿來在 4 張卡上每卡放 4 個模型（超賣）用的，請求數由多到少是 `large-0` 到 `large-7`、`small-7` 到 `small-0`。
 
 2 卡版取前 4 名：`large-0`、`large-1` 同上，`small-1` 是 rank-8-0，`small-0` 是 rank-8-5。
 
