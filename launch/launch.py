@@ -7,6 +7,9 @@
 設定檔寫 sleep_after_start: true 時，每個模型就緒後先叫它休眠（權重搬到主記憶體）再開同卡的下一個，
 用在權重加起來超過卡的記憶體的超賣實驗。模型要帶 --enable-sleep-mode，並設 VLLM_SERVER_DEV_MODE=1。
 
+模型寫 backup_of: <另一個模型的 name> 時，它是那個模型在另一張卡上的備份（#114 搬卡用）：
+用那個 name 對外回應，所以請求不用改名字；endpoints.json 也會帶 backup_of，router 靠它認出備份。
+
 用法（在 sbatch 裡，背景執行，等 endpoints.json 出現再開始實驗）：
   python3 launch/launch.py launch/models.yaml --out-dir "$RESULT_DIR" &
   while [ ! -f "$RESULT_DIR/endpoints.json" ]; do kill -0 $! || exit 1; sleep 2; done
@@ -72,7 +75,7 @@ def default_base_port() -> int:
 def build_command(cfg: dict, m: dict, port: int, fake: bool) -> list[str]:
     if fake:
         return [sys.executable, "-c", FAKE_SERVER, str(port), m["model"]]
-    cmd = ["vllm", "serve", m["model"], "--port", str(port), "--served-model-name", m["name"],
+    cmd = ["vllm", "serve", m["model"], "--port", str(port), "--served-model-name", m.get("backup_of") or m["name"],
            "--no-enable-prefix-caching", "--max-model-len", str(cfg.get("max_model_len", 4096))]
     if cfg["mode"] == "fixed":
         cmd += ["--gpu-memory-utilization", str(m["gpu_memory_utilization"])]
@@ -167,7 +170,8 @@ class Launcher:
     def write_endpoints(self) -> None:
         endpoints = [{"name": m["name"], "model": m["model"], "gpu": m["gpu"], "port": m["port"],
                       "url": f"http://127.0.0.1:{m['port']}", "pid": self.procs[m["name"]].pid,
-                      "asleep": bool(self.cfg.get("sleep_after_start"))}
+                      "asleep": bool(self.cfg.get("sleep_after_start")),
+                      **({"backup_of": m["backup_of"]} if m.get("backup_of") else {})}
                      for m in self.models]
         tmp = self.out_dir / "endpoints.json.tmp"
         tmp.write_text(json.dumps({"mode": self.cfg["mode"], "models": endpoints}, indent=2), encoding="utf-8")

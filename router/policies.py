@@ -17,11 +17,15 @@ author  照作者公開程式（docs/論文與程式差異.md 的 L01、L04、G0
 放不下就讓同卡手上沒有請求、最久沒收到請求的模型休眠（讓位），讓了還不夠就等，下一輪再試。
 MemoryBudget 再給 max_awake_s 時（#112），連續醒著超過這麼久的模型也可以被換下：同卡最早在等的模型要它讓位才放得下，
 就先不送它的新請求（暫停），等它手上送出的請求做完再休眠；沒送的請求留著，它排到等待隊伍最後面。
+
+搬卡（#114）：ModelSpec 有 backup_gpu 的模型，在那張卡上另有一份睡著的備份。paper 每次跑 Algorithm 1 時，
+每個模型只能放在目前的卡或備份的卡；建議搬到備份的卡、手上也沒有送出的請求，就搬：原卡醒著的先休眠（變成下次搬回來的備份），
+改記到新卡，沒送的請求跟著過去，有請求就在新卡喚醒（照樣看記憶體）。router 負責把網址換成備份的網址。
 """
 
 import heapq
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from scheduler import GPU, Model, Request, place_models
 from scheduler.runtime import GpuQueue, power_plan
@@ -38,6 +42,7 @@ class ModelSpec:
     weight_bytes: int
     kv_bytes_per_token: int
     prefill_tokens_per_s: float
+    backup_gpu: int | None = None  # 睡著的備份在哪張卡（#114）；None 表示沒有備份、不能搬
 
 
 @dataclass(frozen=True)
@@ -61,10 +66,12 @@ class Pending:
 
 @dataclass
 class Decision:
-    """一輪決策的結果。dispatch 依序送出；sleep、wake 是要叫引擎做的事。"""
+    """一輪決策的結果。dispatch 依序送出；sleep、wake 是要叫引擎做的事。
+    migrate 的 (模型, 原卡, 新卡) 要在 sleep 之後、wake 之前換網址：sleep 叫的是原卡那份，wake 叫的是新卡那份。"""
 
     dispatch: list[str] = field(default_factory=list)
     sleep: list[str] = field(default_factory=list)
+    migrate: list[tuple[str, int, int]] = field(default_factory=list)
     wake: list[str] = field(default_factory=list)
     notes: list[dict] = field(default_factory=list)
 
@@ -101,6 +108,16 @@ class Policy:
             return [item.model]
         return []
 
+    def cancel(self, request_id: str) -> bool:
+        """拒絕還沒送出的請求（等太久，#114）。已經送出就回傳 False，照常處理。"""
+        item = self.pending.pop(request_id, None)
+        if item is None:
+            return False
+        self._dequeue(item)
+        if item.model in self.want_wake and not self._busy(item.model):
+            del self.want_wake[item.model]  # 沒有請求要它了，不用喚醒
+        return True
+
     def first_token(self, model: str) -> None:
         self.waiting_first_token[model] -= 1
 
@@ -119,6 +136,9 @@ class Policy:
         return self.active[model] > 0 or any(p.model == model for p in self.pending.values())
 
     def _enqueue(self, item: Pending) -> None:
+        raise NotImplementedError
+
+    def _dequeue(self, item: Pending) -> None:
         raise NotImplementedError
 
     def _decide(self, now_s: float) -> Decision:
@@ -203,6 +223,9 @@ class NaivePolicy(Policy):
     def _enqueue(self, item: Pending) -> None:
         self.queue.append(item.request_id)
 
+    def _dequeue(self, item: Pending) -> None:
+        self.queue.remove(item.request_id)
+
     def _decide(self, now_s: float) -> Decision:
         d = Decision()
         held: deque[str] = deque()
@@ -220,9 +243,13 @@ class NaivePolicy(Policy):
 class PaperPolicy(Policy):
     def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, *, gpu_capacity_bytes: int,
                  gpu_reserve_bytes: int, tpot_slo_s: float, placement_period_s: float = 10,
-                 rate_window_s: float = 30, memory: MemoryBudget | None = None):
+                 rate_window_s: float = 30, memory: MemoryBudget | None = None,
+                 migration_threshold: float = 0):
         super().__init__(specs, ttft_slo_s, memory)
-        self.queues = {g: GpuQueue() for g in sorted({s.gpu for s in specs})}
+        gpus = {s.gpu for s in specs} | {s.backup_gpu for s in specs if s.backup_gpu is not None}
+        self.queues = {g: GpuQueue() for g in sorted(gpus)}
+        self.migration_threshold = migration_threshold
+        self.can_migrate = any(s.backup_gpu is not None for s in specs)
         self.gpu_capacity_bytes = gpu_capacity_bytes
         self.gpu_reserve_bytes = gpu_reserve_bytes
         self.tpot_slo_s = tpot_slo_s
@@ -236,6 +263,10 @@ class PaperPolicy(Policy):
         self.queues[spec.gpu].add(Request(item.request_id, item.model, item.arrival_s, item.prompt_tokens,
                                           spec.prefill_tokens_per_s, self.ttft_slo_s))
         self.token_log.append((item.arrival_s, item.model, item.prompt_tokens + item.max_tokens))
+
+    def _dequeue(self, item: Pending) -> None:
+        queue = self.queues[self.specs[item.model].gpu]
+        queue.pending = [r for r in queue.pending if r.request_id != item.request_id]
 
     def _decide(self, now_s: float) -> Decision:
         d = Decision()
@@ -267,18 +298,52 @@ class PaperPolicy(Policy):
         tokens = {name: 0 for name in self.specs}
         for _, model, n in self.token_log:
             tokens[model] += n
+        # 有備份時每個模型只能放在目前的卡或備份的卡（#114）；完全沒有備份時照原本的 Algorithm 1，不限卡
         models = [Model(s.name, s.weight_bytes, tokens[s.name] / self.rate_window_s, s.kv_bytes_per_token,
-                        self.tpot_slo_s, s.gpu) for s in self.specs.values()]
+                        self.tpot_slo_s, s.gpu, allowed_gpus=self._allowed_gpus(s)) for s in self.specs.values()]
         gpus = [GPU(g, self.gpu_capacity_bytes, self.gpu_reserve_bytes) for g in self.queues]
-        plan = place_models(models, gpus)
+        plan = place_models(models, gpus, migration_threshold=self.migration_threshold)
         power = power_plan(models, plan)
-        # 只讓手上沒有請求的模型休眠；建議搬卡的模型不搬，維持原狀（見 README）
+        # 只讓手上沒有請求的模型休眠
         for name in power.sleep:
             if self.awake[name] and not self._busy(name):
                 self.awake[name] = False
                 d.sleep.append(name)
         d.notes.append({"event": "placement", "sleep": list(power.sleep),
                         "pending_migration": [list(m) for m in power.pending_migration]})
+        # 沒有備份時建議的卡不會是備份的卡，不搬，模型留在原卡
+        for name, _, dst in power.pending_migration:
+            if self.specs[name].backup_gpu == dst:
+                self._migrate(name, now_s, d)
+
+    def _allowed_gpus(self, spec: ModelSpec) -> tuple[int, ...] | None:
+        if not self.can_migrate:
+            return None
+        return (spec.gpu,) if spec.backup_gpu is None else (spec.gpu, spec.backup_gpu)
+
+    def _migrate(self, name: str, now_s: float, d: Decision) -> None:
+        """搬到備份的卡。手上有送出、還沒做完的請求就不搬，下一輪 Algorithm 1 還會再建議。"""
+        if self.active[name] > 0:
+            d.notes.append({"event": "migrate_skipped", "model": name, "reason": "busy"})
+            return
+        spec = self.specs[name]
+        src, dst = spec.gpu, spec.backup_gpu
+        if self.awake[name]:
+            self.awake[name] = False
+            d.sleep.append(name)
+        self.specs[name] = replace(spec, gpu=dst, backup_gpu=src)
+        moved = [r for r in self.queues[src].pending if r.model_id == name]
+        self.queues[src].pending = [r for r in self.queues[src].pending if r.model_id != name]
+        self.queues[dst].pending += moved
+        d.migrate.append((name, src, dst))
+        d.notes.append({"event": "migrate", "model": name, "from": src, "to": dst, "requests": len(moved)})
+        if moved and name not in self.want_wake:
+            if self.memory is not None:
+                self.want_wake[name] = now_s
+            else:
+                self.awake[name] = True
+                self.awake_since[name] = now_s
+                d.wake.append(name)
 
 
 class AuthorPolicy(Policy):
@@ -295,6 +360,10 @@ class AuthorPolicy(Policy):
         priority = item.arrival_s + self.ttft_slo_s - estimated_prefill
         heapq.heappush(self.heap, (priority, self.seq, item.request_id))
         self.seq += 1
+
+    def _dequeue(self, item: Pending) -> None:
+        self.heap = [entry for entry in self.heap if entry[2] != item.request_id]
+        heapq.heapify(self.heap)
 
     def _decide(self, now_s: float) -> Decision:
         d = Decision()
@@ -319,7 +388,10 @@ class AuthorPolicy(Policy):
         return d
 
 
-def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None) -> Policy:
+def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None, *,
+                migration_threshold: float = 0) -> Policy:
+    if name != "paper" and any(s.backup_gpu is not None for s in specs):
+        raise ValueError(f"只有 paper 會搬卡，{name} 不要給備份")
     if name == "naive":
         return NaivePolicy(specs, ttft_slo_s, memory)
     if name == "author":
@@ -327,5 +399,5 @@ def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float, memory: Me
     if name == "paper":
         # 每張 RTX 5090 32 GiB，留 4 GiB 給 CUDA context、CUDA graph 與工作暫存；TPOT 目標見 README
         return PaperPolicy(specs, ttft_slo_s, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB,
-                           tpot_slo_s=0.1, memory=memory)
+                           tpot_slo_s=0.1, memory=memory, migration_threshold=migration_threshold)
     raise ValueError(f"不認得的排程做法：{name}（可用 naive、paper、author）")

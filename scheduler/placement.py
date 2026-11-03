@@ -41,6 +41,7 @@ class Model:
     tpot_slo_s: float
     current_gpu: int | None = None
     shard_group: str | None = None
+    allowed_gpus: tuple[int, ...] | None = None  # 只能放這些卡（router 搬卡只能搬到有備份的卡，#114）；None 不限
 
     def __post_init__(self) -> None:
         identity(self.model_id, "model_id")
@@ -53,6 +54,8 @@ class Model:
             raise ValueError("current_gpu 必須是非負整數或 None")
         if self.shard_group is not None:
             identity(self.shard_group, "shard_group")
+        if self.allowed_gpus is not None and not self.allowed_gpus:
+            raise ValueError("allowed_gpus 不能是空的")
 
     @property
     def demand(self) -> float:
@@ -96,7 +99,8 @@ def place_models(
     for model in sorted(models, key=lambda m: (-m.demand, m.model_id)):
         occupied = group_gpus.get(model.shard_group, set()) if model.shard_group else set()
         # 保留正的 KV 空間；等於容量仍無法服務。reserve_bytes 可扣除 runtime/buffer 預算。
-        feasible = [i for i in shared if i not in occupied and shared[i] > model.weight_bytes]
+        feasible = [i for i in shared if i not in occupied and shared[i] > model.weight_bytes
+                    and (model.allowed_gpus is None or i in model.allowed_gpus)]
         if not feasible:
             unplaced[model.model_id] = "沒有同時符合權重容量、KV 空間與分片反親和性的 GPU"
             continue

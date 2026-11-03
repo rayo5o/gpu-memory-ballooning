@@ -8,7 +8,8 @@ import pytest
 from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from router.policies import AuthorPolicy, MemoryBudget, ModelSpec, NaivePolicy, PaperPolicy, Pending  # noqa: E402
+from router.policies import (AuthorPolicy, MemoryBudget, ModelSpec, NaivePolicy, PaperPolicy, Pending,  # noqa: E402
+                             make_policy)
 from router.server import Router  # noqa: E402
 
 GiB = 1024 ** 3
@@ -371,3 +372,189 @@ def test_router_does_not_reuse_connection_idle_long_enough_for_vllm_to_close(tmp
     asyncio.run(run())
     events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [e["ok"] for e in events if e["event"] == "sleep"] == [True, True]
+
+
+# 搬卡（#114）：a、b 都在卡 0，b 在卡 1 有備份。a、b 流量都很大，Algorithm 1 會建議把 b 搬到空的卡 1
+MIGRATE = [ModelSpec("a", 0, 10 * GiB, 28672, 2048), ModelSpec("b", 0, 10 * GiB, 28672, 2048, backup_gpu=1)]
+
+
+def migrating(**kw) -> PaperPolicy:
+    p = PaperPolicy(MIGRATE, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1,
+                    placement_period_s=10, **kw)
+    p.token_log.extend([(0, "a", 300000), (0, "b", 200000)])
+    p.decide(0)  # 第一輪只排下次放置的時間
+    return p
+
+
+def test_paper_migrates_idle_model_to_backup_gpu():
+    p = migrating()
+    d = p.decide(10)
+    assert d.migrate == [("b", 0, 1)]
+    assert d.sleep == ["b"]  # 原卡那份醒著就先休眠，變成下次搬回來的備份
+    assert (p.specs["b"].gpu, p.specs["b"].backup_gpu) == (1, 0)
+    assert not p.awake["b"] and d.wake == []  # 沒有請求就不急著在新卡喚醒
+    # 搬過去以後 Algorithm 1 不會再建議搬回來
+    assert p.decide(20).migrate == []
+
+
+def test_paper_does_not_migrate_below_threshold():
+    p = migrating(migration_threshold=1e9)
+    assert p.decide(10).migrate == []
+    assert p.specs["b"].gpu == 0
+
+
+def test_paper_does_not_migrate_model_with_requests_in_flight():
+    p = migrating()
+    p.arrive(Pending("r1", "b", 9, 10, 10))
+    p.decide(9)  # r1 送出，還沒做完
+    d = p.decide(10)
+    assert d.migrate == [] and p.specs["b"].gpu == 0
+    assert {"event": "migrate_skipped", "model": "b", "reason": "busy"} in d.notes
+
+
+def test_paper_moves_waiting_requests_and_wakes_on_new_gpu_within_budget():
+    p = migrating(memory=BUDGET)
+    p.awake.update(a=True, b=False)
+    p.arrive(Pending("r1", "b", 9.9, 50000, 10))  # 太長、來不及，留在佇列
+    d = p.decide(10)
+    assert d.migrate == [("b", 0, 1)]
+    assert [r.request_id for r in p.queues[1].pending] == ["r1"] and p.queues[0].pending == []
+    assert d.wake == ["b"] and d.sleep == []  # 在新卡喚醒，不用叫卡 0 的 a 讓位
+
+
+def test_paper_without_backup_keeps_original_algorithm():
+    p = PaperPolicy(OVER, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1)
+    assert not p.can_migrate and p._allowed_gpus(p.specs["a"]) is None
+
+
+def test_only_paper_accepts_backups():
+    with pytest.raises(ValueError):
+        make_policy("naive", MIGRATE, 2)
+
+
+def test_cancel_drops_waiting_request_and_pending_wake():
+    for policy in (NaivePolicy(OVER, 2, BUDGET), AuthorPolicy(OVER, 2, BUDGET),
+                   PaperPolicy(OVER, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1,
+                               memory=BUDGET)):
+        p = asleep(policy)
+        p.arrive(Pending("r1", "a", 0, 10, 10))
+        assert p.cancel("r1") and "a" not in p.want_wake
+        assert not p.cancel("r1")  # 已經不在了
+        d = p.decide(0)
+        assert d.dispatch == [] and d.wake == []
+
+
+def fake_backend(calls, tag, *, wake_s=0.0):
+    async def chat(request):
+        calls.append(("chat", tag))
+        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        await resp.prepare(request)
+        await resp.write(b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n')
+        await resp.write(b"data: [DONE]\n\n")
+        return resp
+
+    async def power(request):
+        calls.append((request.path, tag))
+        if request.path == "/wake_up":
+            await asyncio.sleep(wake_s)
+        return web.json_response({})
+
+    app = web.Application()
+    app.router.add_post("/v1/chat/completions", chat)
+    app.router.add_post("/sleep", power)
+    app.router.add_post("/wake_up", power)
+    return app
+
+
+async def serve_apps(apps: dict[int, web.Application]) -> list[web.AppRunner]:
+    runners = []
+    for port, app in apps.items():
+        runner = web.AppRunner(app)
+        await runner.setup()
+        await web.TCPSite(runner, "127.0.0.1", port).start()
+        runners.append(runner)
+    return runners
+
+
+CHAT = {"messages": [{"role": "user", "content": "Hello"}], "max_tokens": 5, "stream": True}
+
+
+def test_router_migrate_sleeps_old_copy_then_serves_from_backup(tmp_path):
+    calls = []
+
+    async def run():
+        runners = await serve_apps({18360: fake_backend(calls, "a@0"), 18361: fake_backend(calls, "b@0"),
+                                    18362: fake_backend(calls, "b@1")})
+        policy = PaperPolicy(MIGRATE, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1,
+                             placement_period_s=0.05)
+        policy.token_log.extend([(0, "a", 300000), (0, "b", 200000)])
+        router = Router(policy, {"a": "http://127.0.0.1:18360", "b": "http://127.0.0.1:18361"},
+                        tmp_path / "events.jsonl", backups={"b": "http://127.0.0.1:18362"})
+        runners += await serve_apps({18363: router.app()})
+        try:
+            for _ in range(100):  # 等 Algorithm 1 跑完、搬完
+                await asyncio.sleep(0.02)
+                if router.backends["b"].endswith("18362") and not router.power_tasks:
+                    break
+            async with aiohttp.ClientSession() as s:
+                async with s.post("http://127.0.0.1:18363/v1/chat/completions", json=dict(CHAT, model="b")) as r:
+                    status = r.status
+                    await r.text()
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return status
+
+    assert asyncio.run(run()) == 200
+    # 原卡那份休眠，請求來了叫醒新卡那份，再送到新卡
+    assert calls == [("/sleep", "b@0"), ("/wake_up", "b@1"), ("chat", "b@1")]
+    events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [(e["from"], e["to"]) for e in events if e["event"] == "migrate"] == [(0, 1)]
+
+
+def test_router_rejects_request_that_waits_too_long(tmp_path):
+    calls = []
+
+    async def run():
+        runners = await serve_apps({18370: fake_backend(calls, "be", wake_s=1.0)})
+        policy = PaperPolicy(SPECS, 2, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB, tpot_slo_s=0.1)
+        policy.awake["small-0"] = False
+        router = Router(policy, {s.name: "http://127.0.0.1:18370" for s in SPECS}, tmp_path / "events.jsonl",
+                        reject_after_s=0.2)
+        runners += await serve_apps({18371: router.app()})
+        statuses = []
+        try:
+            async with aiohttp.ClientSession() as s:
+                # 喚醒要 1 秒：送出了，但等喚醒時超過 0.2 秒
+                async with s.post("http://127.0.0.1:18371/v1/chat/completions",
+                                  json=dict(CHAT, model="small-0")) as r:
+                    statuses.append(r.status)
+                # prompt 太長，2 秒內做不完，paper 先不送：在佇列裡超過 0.2 秒
+                long = dict(CHAT, model="large-0", messages=[{"role": "user", "content": "Hello " * 100000}])
+                async with s.post("http://127.0.0.1:18371/v1/chat/completions", json=long) as r:
+                    statuses.append(r.status)
+                await asyncio.gather(*router.power_tasks)
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return statuses, policy
+
+    statuses, policy = asyncio.run(run())
+    assert statuses == [503, 503]
+    assert ("chat", "be") not in calls
+    assert policy.active == {"large-0": 0, "small-0": 0} and policy.pending == {}
+    events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["stage"] for e in events if e["event"] == "reject"] == ["wake", "queue"]
+
+
+def test_load_specs_pairs_backup_with_its_model():
+    from router.__main__ import load_specs
+    m7 = "Qwen/Qwen2.5-7B-Instruct"
+    eps = {"models": [{"name": "a", "model": m7, "gpu": 0, "url": "u0"},
+                      {"name": "a.b", "model": m7, "gpu": 1, "url": "u1", "backup_of": "a"}]}
+    specs, backends, backups = load_specs(eps)
+    assert [(s.name, s.gpu, s.backup_gpu) for s in specs] == [("a", 0, 1)]
+    assert backends == {"a": "u0"} and backups == {"a": "u1"}
+    for bad in (dict(gpu=0), dict(model="Qwen/Qwen2.5-3B-Instruct"), dict(backup_of="nope")):
+        with pytest.raises(ValueError):
+            load_specs({"models": [eps["models"][0], dict(eps["models"][1], **bad)]})

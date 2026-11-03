@@ -6,6 +6,8 @@ router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指�
 超賣實驗（#100）再加 --usable-gib、--overhead-gib：喚醒前先看記憶體放不放得下，放不下就讓位，見 policies.py。
 再加 --max-awake-s（#112）：連續醒著超過這麼多秒、同卡有模型在等，就換人。
 endpoints.json 裡標了 asleep 的模型（launch.py 的 sleep_after_start），router 一開始就當它在睡。
+endpoints.json 裡有 backup_of 的是另一張卡上的備份（#114），只有 --policy paper 會用它搬卡；--migration-threshold 見 README。
+--reject-after-s：請求在 router 等超過這麼多秒還沒送進 vLLM，就回 503（太忙）。
 """
 
 import argparse
@@ -31,13 +33,25 @@ MODEL_TABLE = {
 }
 
 
-def load_specs(endpoints: dict) -> tuple[list[ModelSpec], dict[str, str]]:
-    specs, backends = [], {}
+def load_specs(endpoints: dict) -> tuple[list[ModelSpec], dict[str, str], dict[str, str]]:
+    """回傳模型、每個模型目前的網址、備份的網址。備份要跟本尊同一個模型、不同張卡，每個模型最多一份。"""
+    primary = {m["name"]: m for m in endpoints["models"] if not m.get("backup_of")}
+    backup = {}
     for m in endpoints["models"]:
+        owner = m.get("backup_of")
+        if not owner:
+            continue
+        if owner not in primary or owner in backup:
+            raise ValueError(f"{m['name']} 的 backup_of 要指向一個還沒有備份的模型：{owner}")
+        if m["model"] != primary[owner]["model"] or int(m["gpu"]) == int(primary[owner]["gpu"]):
+            raise ValueError(f"{m['name']} 要跟 {owner} 同一個模型、放在不同張卡")
+        backup[owner] = m
+    specs = []
+    for name, m in primary.items():
         weight, kv, prefill = MODEL_TABLE[m["model"]]
-        specs.append(ModelSpec(m["name"], int(m["gpu"]), int(weight), kv, prefill))
-        backends[m["name"]] = m["url"]
-    return specs, backends
+        backup_gpu = int(backup[name]["gpu"]) if name in backup else None
+        specs.append(ModelSpec(name, int(m["gpu"]), int(weight), kv, prefill, backup_gpu))
+    return specs, {n: m["url"] for n, m in primary.items()}, {n: m["url"] for n, m in backup.items()}
 
 
 def main() -> None:
@@ -48,22 +62,27 @@ def main() -> None:
     ap.add_argument("--usable-gib", type=float, help="超賣用：每張卡給醒著的模型用多少 GiB（權重 + 固定開銷的加總上限）")
     ap.add_argument("--overhead-gib", type=float, default=1.0, help="超賣用：每個醒著的模型在權重以外固定佔多少 GiB")
     ap.add_argument("--max-awake-s", type=float, help="超賣用：每個模型連續醒著最多幾秒，超過且同卡有模型在等就換人（#112）")
+    ap.add_argument("--migration-threshold", type=float, default=0,
+                    help="搬卡用（#114）：Algorithm 1 的搬移門檻，新卡的 KVPR 要比原卡低超過這個值才搬")
+    ap.add_argument("--reject-after-s", type=float, help="請求在 router 等超過這麼多秒還沒送出就回 503（#114）")
     ap.add_argument("--port", type=int, default=18200)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     endpoints = json.loads(args.endpoints.read_text(encoding="utf-8"))
-    specs, backends = load_specs(endpoints)
+    specs, backends, backups = load_specs(endpoints)
     routed = {"mode": f"router-{args.policy}", "models": [
         {"name": s.name, "gpu": s.gpu, "url": f"http://127.0.0.1:{args.port}"} for s in specs]}
     memory = None
     if args.usable_gib is not None:
         memory = MemoryBudget(int(args.usable_gib * GiB), int(args.overhead_gib * GiB), args.max_awake_s)
-    policy = make_policy(args.policy, specs, args.ttft_slo_s, memory)
+    policy = make_policy(args.policy, specs, args.ttft_slo_s, memory, migration_threshold=args.migration_threshold)
     for m in endpoints["models"]:
-        policy.awake[m["name"]] = not m.get("asleep", False)
-    router = Router(policy, backends, args.out_dir / "events.jsonl")
+        if not m.get("backup_of"):
+            policy.awake[m["name"]] = not m.get("asleep", False)
+    router = Router(policy, backends, args.out_dir / "events.jsonl", backups=backups,
+                    reject_after_s=args.reject_after_s)
     asyncio.run(serve(router, args.port, args.out_dir / "endpoints.json", routed))
 
 
