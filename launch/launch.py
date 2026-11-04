@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -31,6 +32,7 @@ from pathlib import Path
 import yaml
 
 MODES = ("kvcached", "fixed")
+PORT_RETRIES = 3  # port 被佔用時最多換幾次
 
 # 假伺服器：/health 回 200。模型名稱是 fake/fail 時直接失敗，用來測「一個失敗就全部關掉」
 FAKE_SERVER = """
@@ -70,6 +72,12 @@ def load_config(path: Path) -> dict:
 def default_base_port() -> int:
     # 依 job 編號錯開，避免同一台機器上的其他 job 撞到（每個 job 最多 100 個 port）
     return 20000 + int(os.environ.get("SLURM_JOB_ID", "0")) % 400 * 100
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def build_command(cfg: dict, m: dict, port: int, fake: bool) -> list[str]:
@@ -131,16 +139,30 @@ class Launcher:
         self.failed.set()
 
     def start_one(self, m: dict) -> bool:
-        log = open(self.out_dir / f"server_{m['name']}.log", "w")
+        path = self.out_dir / f"server_{m['name']}.log"
+        log = open(path, "w")
         proc = subprocess.Popen(build_command(self.cfg, m, m["port"], self.fake), env=build_env(self.cfg, m),
                                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         with self.lock:
             self.procs[m["name"]] = proc
+        retries = PORT_RETRIES
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
             if self.failed.is_set():
                 return False
             if proc.poll() is not None:
+                # 預先排好的 port 在 Linux 隨機分配的範圍內，偶爾被先開的 vLLM 內部連線拿走（#134），換一個重開
+                if retries and "Address already in use" in path.read_text(encoding="utf-8", errors="replace"):
+                    retries -= 1
+                    old, m["port"] = m["port"], free_port()
+                    print(f"[{time.strftime('%T')}] {m['name']} 的 port {old} 被佔用，改用 {m['port']} 重開", flush=True)
+                    log = open(path, "a")
+                    proc = subprocess.Popen(build_command(self.cfg, m, m["port"], self.fake),
+                                            env=build_env(self.cfg, m), stdout=log, stderr=subprocess.STDOUT,
+                                            start_new_session=True)
+                    with self.lock:
+                        self.procs[m["name"]] = proc
+                    continue
                 self.fail(f"{m['name']} 啟動失敗（結束碼 {proc.returncode}），見 server_{m['name']}.log")
                 return False
             if healthy(m["port"]):
