@@ -444,6 +444,23 @@ def test_cancel_drops_waiting_request_and_pending_wake():
         assert d.dispatch == [] and d.wake == []
 
 
+def test_rejected_after_dispatch_does_not_wake_then_evict_itself():
+    # GPU4 上 #129 的情況：c 的請求已送出、在等喚醒時被拒絕，c 卻還留在等喚醒的名單。
+    # 同一輪 c 先醒、又被 d 選去讓位，router 先休眠再喚醒，結果 c、d 都醒著，超過預算爆記憶體
+    n = asleep(NaivePolicy(OVER + [ModelSpec("d", 0, 10 * GiB, 28672, 2048)], 2, BUDGET))
+    n.arrive(Pending("r1", "a", 1, 10, 10))
+    n.arrive(Pending("r2", "b", 2, 10, 10))
+    n.decide(2)
+    n.arrive(Pending("r3", "c", 3, 10, 10))
+    assert n.decide(3).dispatch == ["r3"] and "c" in n.want_wake  # 先送出，c 沒位子還在等
+    n.finished("c", got_first_token=False)  # router 等太久，拒絕 r3
+    assert "c" not in n.want_wake
+    n.finished("a", got_first_token=False)
+    n.arrive(Pending("r4", "d", 4, 10, 10))
+    d = n.decide(4)
+    assert d.sleep == ["a"] and d.wake == ["d"]
+
+
 def fake_backend(calls, tag, *, wake_s=0.0):
     async def chat(request):
         calls.append(("chat", tag))

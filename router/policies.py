@@ -125,6 +125,8 @@ class Policy:
         if not got_first_token:
             self.waiting_first_token[model] -= 1
         self.active[model] -= 1
+        if model in self.want_wake and not self._busy(model):
+            del self.want_wake[model]  # 送出後還沒醒就被拒絕（#114）：沒有請求要它了，不用喚醒
 
     def _sent(self, request_id: str) -> Pending:
         item = self.pending.pop(request_id)
@@ -154,15 +156,16 @@ class Policy:
     def _footprint(self, name: str) -> int:
         return self.specs[name].weight_bytes + self.memory.overhead_bytes
 
-    def _make_room(self, name: str, extra: set[str]) -> list[str] | None:
+    def _make_room(self, name: str, extra: set[str], keep: set[str] = frozenset()) -> list[str] | None:
         """要喚醒 name 得讓哪些同卡模型休眠；讓了還放不下就回傳 None。
-        先讓閒置最久的，不夠再讓 extra 裡手上還有請求的模型，醒最久的先讓。"""
+        先讓閒置最久的，不夠再讓 extra 裡手上還有請求的模型，醒最久的先讓。keep 裡的模型不讓。"""
         gpu = self.specs[name].gpu
         on_gpu = [o for o in self.specs if self.specs[o].gpu == gpu and self.awake[o]]
         free = self.memory.usable_bytes - sum(self._footprint(o) for o in on_gpu)
         need = self._footprint(name)
-        idle = sorted((o for o in on_gpu if not self._busy(o)), key=lambda o: (self.last_arrival[o], o))
-        busy = sorted((o for o in on_gpu if o in extra and self._busy(o)), key=lambda o: (self.awake_since[o], o))
+        movable = [o for o in on_gpu if o not in keep]
+        idle = sorted((o for o in movable if not self._busy(o)), key=lambda o: (self.last_arrival[o], o))
+        busy = sorted((o for o in movable if o in extra and self._busy(o)), key=lambda o: (self.awake_since[o], o))
         evict = []
         for o in idle + busy:
             if free >= need:
@@ -192,7 +195,8 @@ class Policy:
         暫停中的模型手上送出的請求都做完了，也可以讓位。"""
         for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
             drained = {o for o in self.held if self.active[o] == 0}
-            evict = self._make_room(name, drained)
+            # 這輪剛決定喚醒的不讓：router 先休眠再喚醒，同一個模型兩邊都有會變成醒著卻沒算進預算
+            evict = self._make_room(name, drained, keep=set(d.wake))
             if evict is None:
                 continue
             expired = []
