@@ -1,0 +1,16 @@
+# oversub-migrate 的固定切分（fixed，對照組）用的模型設定（issue #114），做法同 #100 main-oversub/fixed.yaml：
+# 固定切分不能讓模型休眠，一張卡只撐得住 1 個 7B（0.6）+ 1 個 3B（0.3），所以每張卡放請求比較多的那個 7B 和 3B：
+# 第 g 張卡放 large-g、small-(7-g)，不放 large-(7-g)、small-g。沒放上卡的 8 個模型收到的請求直接算失敗。
+# run.sbatch 會把 gpu 0 到 3 換成 Slurm 分到的四張卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.6}
+  - {name: small-7, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.3}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.6}
+  - {name: small-6, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.3}
+  - {name: large-2, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, gpu_memory_utilization: 0.6}
+  - {name: small-5, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, gpu_memory_utilization: 0.3}
+  - {name: large-3, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, gpu_memory_utilization: 0.6}
+  - {name: small-4, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, gpu_memory_utilization: 0.3}

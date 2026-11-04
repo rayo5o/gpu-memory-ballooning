@@ -1,0 +1,762 @@
+{
+  "schema_version": 1,
+  "duration_s": 310.4019419630058,
+  "overall": {
+    "total": 1380,
+    "successful": 1273,
+    "status_counts": {
+      "ok": 1273,
+      "http_error": 107
+    },
+    "successful_requests_per_s": 4.1011341357900335,
+    "ttft_slo_eligible": 1380,
+    "tpot_slo_eligible": 0,
+    "ttft_slo_attainment": 0.7992753623188406,
+    "tpot_slo_attainment": null,
+    "tpot_slo_attainment_lower_bound": null,
+    "tpot_unmeasurable": 0,
+    "ttft_s": {
+      "count": 1273,
+      "p50": 0.05707247392274439,
+      "p95": 5.90411632270552,
+      "p99": 9.02465484170243
+    },
+    "ttft_from_arrival_s": {
+      "count": 1273,
+      "p50": 0.0577741670379055,
+      "p95": 5.905071384050436,
+      "p99": 9.025431500825963
+    },
+    "tpot_s": {
+      "count": 1273,
+      "p50": 0.011682887938413912,
+      "p95": 0.019287404895588455,
+      "p99": 0.021353917397171646
+    },
+    "latency_s": {
+      "count": 1273,
+      "p50": 3.698969774879515,
+      "p95": 10.808736672392115,
+      "p99": 14.656632829895242
+    },
+    "dispatch_lag_s": {
+      "count": 1273,
+      "p50": 0.0006181568568734974,
+      "p95": 0.0011351894771507885,
+      "p99": 0.0013109862547571538
+    }
+  },
+  "per_model": {
+    "large-0": {
+      "total": 296,
+      "successful": 277,
+      "status_counts": {
+        "ok": 277,
+        "http_error": 19
+      },
+      "successful_requests_per_s": 0.8923913241271322,
+      "ttft_slo_eligible": 296,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.8141891891891891,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 277,
+        "p50": 0.05879778601229191,
+        "p95": 6.467644073860717,
+        "p99": 9.16290533933789
+      },
+      "ttft_from_arrival_s": {
+        "count": 277,
+        "p50": 0.059752788872799556,
+        "p95": 6.468670376030288,
+        "p99": 9.163653228619072
+      },
+      "tpot_s": {
+        "count": 277,
+        "p50": 0.012155923609498132,
+        "p95": 0.01946681530015277,
+        "p99": 0.020142805624420623
+      },
+      "latency_s": {
+        "count": 277,
+        "p50": 4.477764015085995,
+        "p95": 11.945850440114736,
+        "p99": 14.259536235276613
+      },
+      "dispatch_lag_s": {
+        "count": 277,
+        "p50": 0.0005755149589958819,
+        "p95": 0.00115933086577229,
+        "p99": 0.001401962587990513
+      }
+    },
+    "large-1": {
+      "total": 262,
+      "successful": 262,
+      "status_counts": {
+        "ok": 262
+      },
+      "successful_requests_per_s": 0.8440668841924499,
+      "ttft_slo_eligible": 262,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.9885496183206107,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 262,
+        "p50": 0.054543692036531866,
+        "p95": 0.15293409039732064,
+        "p99": 1.8937542218691639
+      },
+      "ttft_from_arrival_s": {
+        "count": 262,
+        "p50": 0.05507039294337801,
+        "p95": 0.15359471402534688,
+        "p99": 1.8944194245838712
+      },
+      "tpot_s": {
+        "count": 262,
+        "p50": 0.014342566735461661,
+        "p95": 0.02062888773046823,
+        "p99": 0.022319899034499827
+      },
+      "latency_s": {
+        "count": 262,
+        "p50": 4.849065865506418,
+        "p95": 9.715510754403658,
+        "p99": 10.34676918681711
+      },
+      "dispatch_lag_s": {
+        "count": 262,
+        "p50": 0.0006228829314665063,
+        "p95": 0.0011498595837707625,
+        "p99": 0.0013048386399582056
+      }
+    },
+    "large-2": {
+      "total": 199,
+      "successful": 189,
+      "status_counts": {
+        "ok": 189,
+        "http_error": 10
+      },
+      "successful_requests_per_s": 0.6088879431769963,
+      "ttft_slo_eligible": 199,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.8944723618090452,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 189,
+        "p50": 0.040848822100088,
+        "p95": 2.120926794735715,
+        "p99": 8.826244584750388
+      },
+      "ttft_from_arrival_s": {
+        "count": 189,
+        "p50": 0.041293686928867146,
+        "p95": 2.121954076323493,
+        "p99": 8.827261341447008
+      },
+      "tpot_s": {
+        "count": 189,
+        "p50": 0.010580356961478167,
+        "p95": 0.018012013804468482,
+        "p99": 0.019405308852147866
+      },
+      "latency_s": {
+        "count": 189,
+        "p50": 2.448017111979425,
+        "p95": 9.182155089313165,
+        "p99": 13.179946885686373
+      },
+      "dispatch_lag_s": {
+        "count": 189,
+        "p50": 0.0006048719091324983,
+        "p95": 0.0010926308403753637,
+        "p99": 0.0011483599672811812
+      }
+    },
+    "large-3": {
+      "total": 120,
+      "successful": 113,
+      "status_counts": {
+        "ok": 113,
+        "http_error": 7
+      },
+      "successful_requests_per_s": 0.3640441141746063,
+      "ttft_slo_eligible": 120,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.6083333333333333,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 113,
+        "p50": 0.09970963886007667,
+        "p95": 8.144530636630952,
+        "p99": 9.406936465529723
+      },
+      "ttft_from_arrival_s": {
+        "count": 113,
+        "p50": 0.10000680884206758,
+        "p95": 8.14515779907905,
+        "p99": 9.407305523138987
+      },
+      "tpot_s": {
+        "count": 113,
+        "p50": 0.010523117429233696,
+        "p95": 0.018891734298352187,
+        "p99": 0.019552159633439703
+      },
+      "latency_s": {
+        "count": 113,
+        "p50": 3.3892205650918186,
+        "p95": 12.128402926027762,
+        "p99": 17.367934058867384
+      },
+      "dispatch_lag_s": {
+        "count": 113,
+        "p50": 0.0005913718286478797,
+        "p95": 0.0010562795326805484,
+        "p99": 0.0011782926743052256
+      }
+    },
+    "large-4": {
+      "total": 67,
+      "successful": 58,
+      "status_counts": {
+        "ok": 58,
+        "http_error": 9
+      },
+      "successful_requests_per_s": 0.18685450108077137,
+      "ttft_slo_eligible": 67,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.6119402985074627,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 58,
+        "p50": 0.07070807332638651,
+        "p95": 8.110528782976326,
+        "p99": 9.252855420298873
+      },
+      "ttft_from_arrival_s": {
+        "count": 58,
+        "p50": 0.07106454285840602,
+        "p95": 8.111231837736101,
+        "p99": 9.253446542746776
+      },
+      "tpot_s": {
+        "count": 58,
+        "p50": 0.011025295124411406,
+        "p95": 0.018671414436297815,
+        "p99": 0.019326657185534713
+      },
+      "latency_s": {
+        "count": 58,
+        "p50": 4.56565665139351,
+        "p95": 14.655781252402813,
+        "p99": 15.1596583038033
+      },
+      "dispatch_lag_s": {
+        "count": 58,
+        "p50": 0.0006492349220335036,
+        "p95": 0.0011319865661285177,
+        "p99": 0.0012586503187065467
+      }
+    },
+    "large-5": {
+      "total": 66,
+      "successful": 64,
+      "status_counts": {
+        "ok": 64,
+        "http_error": 2
+      },
+      "successful_requests_per_s": 0.20618427705464426,
+      "ttft_slo_eligible": 66,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.7575757575757576,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 64,
+        "p50": 0.06654744956176728,
+        "p95": 5.783122014603573,
+        "p99": 9.209837521426376
+      },
+      "ttft_from_arrival_s": {
+        "count": 64,
+        "p50": 0.067389068382397,
+        "p95": 5.784120212753545,
+        "p99": 9.210314318711589
+      },
+      "tpot_s": {
+        "count": 64,
+        "p50": 0.01534657273187643,
+        "p95": 0.019189543389046954,
+        "p99": 0.01940424171068215
+      },
+      "latency_s": {
+        "count": 64,
+        "p50": 4.7172227094415575,
+        "p95": 12.356667200755323,
+        "p99": 14.520060302515047
+      },
+      "dispatch_lag_s": {
+        "count": 64,
+        "p50": 0.0007360330045145247,
+        "p95": 0.0011545960459756087,
+        "p99": 0.0012056957611423513
+      }
+    },
+    "large-6": {
+      "total": 56,
+      "successful": 17,
+      "status_counts": {
+        "ok": 17,
+        "http_error": 39
+      },
+      "successful_requests_per_s": 0.054767698592639885,
+      "ttft_slo_eligible": 56,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.2857142857142857,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 17,
+        "p50": 0.6364522771909833,
+        "p95": 1.9758205781690759,
+        "p99": 3.6929320189170536
+      },
+      "ttft_from_arrival_s": {
+        "count": 17,
+        "p50": 0.6375127910204377,
+        "p95": 1.9764309687341513,
+        "p99": 3.6939484081192577
+      },
+      "tpot_s": {
+        "count": 17,
+        "p50": 0.009429161091938382,
+        "p95": 0.019008929398842155,
+        "p99": 0.019802308646030723
+      },
+      "latency_s": {
+        "count": 17,
+        "p50": 1.0503676170483232,
+        "p95": 5.22249745381996,
+        "p99": 5.265912742894143
+      },
+      "dispatch_lag_s": {
+        "count": 17,
+        "p50": 0.0008157028456707849,
+        "p95": 0.0011234350535911375,
+        "p99": 0.0011411828683261405
+      }
+    },
+    "large-7": {
+      "total": 46,
+      "successful": 25,
+      "status_counts": {
+        "ok": 25,
+        "http_error": 21
+      },
+      "successful_requests_per_s": 0.08054073322447042,
+      "ttft_slo_eligible": 46,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.2826086956521739,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 25,
+        "p50": 0.054337235167622566,
+        "p95": 7.698414290510117,
+        "p99": 8.695597363784907
+      },
+      "ttft_from_arrival_s": {
+        "count": 25,
+        "p50": 0.05501903289730592,
+        "p95": 7.698943019805886,
+        "p99": 8.696035561516897
+      },
+      "tpot_s": {
+        "count": 25,
+        "p50": 0.009692401567008346,
+        "p95": 0.01840681247746911,
+        "p99": 0.01859834378902827
+      },
+      "latency_s": {
+        "count": 25,
+        "p50": 5.433515076991171,
+        "p95": 13.478947866009541,
+        "p99": 14.088153357170523
+      },
+      "dispatch_lag_s": {
+        "count": 25,
+        "p50": 0.000632644826765727,
+        "p95": 0.0012110400685116924,
+        "p99": 0.0012645298696384087
+      }
+    },
+    "small-0": {
+      "total": 23,
+      "successful": 23,
+      "status_counts": {
+        "ok": 23
+      },
+      "successful_requests_per_s": 0.07409747456651278,
+      "ttft_slo_eligible": 23,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.7391304347826086,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 23,
+        "p50": 0.5900729161221534,
+        "p95": 5.992846836545501,
+        "p99": 6.82075265150983
+      },
+      "ttft_from_arrival_s": {
+        "count": 23,
+        "p50": 0.5904680679374792,
+        "p95": 5.993596957753916,
+        "p99": 6.82145559909998
+      },
+      "tpot_s": {
+        "count": 23,
+        "p50": 0.011544749659951776,
+        "p95": 0.014710799970659915,
+        "p99": 0.015041987371320526
+      },
+      "latency_s": {
+        "count": 23,
+        "p50": 1.5776646588928998,
+        "p95": 7.248647204716689,
+        "p99": 11.409123508748603
+      },
+      "dispatch_lag_s": {
+        "count": 23,
+        "p50": 0.0005749588414403206,
+        "p95": 0.0010624630600148065,
+        "p99": 0.0012004899889211632
+      }
+    },
+    "small-1": {
+      "total": 25,
+      "successful": 25,
+      "status_counts": {
+        "ok": 25
+      },
+      "successful_requests_per_s": 0.08054073322447042,
+      "ttft_slo_eligible": 25,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.84,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 25,
+        "p50": 0.279997754143551,
+        "p95": 5.247894171532234,
+        "p99": 5.93185613071546
+      },
+      "ttft_from_arrival_s": {
+        "count": 25,
+        "p50": 0.28106317902768296,
+        "p95": 5.248766314263763,
+        "p99": 5.932718075187218
+      },
+      "tpot_s": {
+        "count": 25,
+        "p50": 0.012862571101221774,
+        "p95": 0.015008298776245543,
+        "p99": 0.015011682653012665
+      },
+      "latency_s": {
+        "count": 25,
+        "p50": 2.519855909049511,
+        "p95": 10.331713257357476,
+        "p99": 11.213244532132519
+      },
+      "dispatch_lag_s": {
+        "count": 25,
+        "p50": 0.0006792749032058509,
+        "p95": 0.001137601872721916,
+        "p99": 0.001149289249716503
+      }
+    },
+    "small-2": {
+      "total": 26,
+      "successful": 26,
+      "status_counts": {
+        "ok": 26
+      },
+      "successful_requests_per_s": 0.08376236255344924,
+      "ttft_slo_eligible": 26,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.8846153846153846,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 26,
+        "p50": 0.3196942990180105,
+        "p95": 3.2632695717620663,
+        "p99": 4.6253605743986554
+      },
+      "ttft_from_arrival_s": {
+        "count": 26,
+        "p50": 0.3208136824770804,
+        "p95": 3.2642285159527837,
+        "p99": 4.625946026882957
+      },
+      "tpot_s": {
+        "count": 26,
+        "p50": 0.011583397830531217,
+        "p95": 0.015077146179233879,
+        "p99": 0.015083782344062942
+      },
+      "latency_s": {
+        "count": 26,
+        "p50": 3.4356142949545756,
+        "p95": 9.410096717474516,
+        "p99": 10.320673125272151
+      },
+      "dispatch_lag_s": {
+        "count": 26,
+        "p50": 0.0005959689627772491,
+        "p95": 0.0013100913523516056,
+        "p99": 0.0013774191313085105
+      }
+    },
+    "small-3": {
+      "total": 31,
+      "successful": 31,
+      "status_counts": {
+        "ok": 31
+      },
+      "successful_requests_per_s": 0.09987050919834331,
+      "ttft_slo_eligible": 31,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.8709677419354839,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 31,
+        "p50": 0.048396574100479484,
+        "p95": 4.60438969405368,
+        "p99": 5.1867704129777845
+      },
+      "ttft_from_arrival_s": {
+        "count": 31,
+        "p50": 0.048840532974310236,
+        "p95": 4.604765542941408,
+        "p99": 5.1869845373218055
+      },
+      "tpot_s": {
+        "count": 31,
+        "p50": 0.013342786079289522,
+        "p95": 0.015095509285135356,
+        "p99": 0.015152498705982766
+      },
+      "latency_s": {
+        "count": 31,
+        "p50": 4.749063189141452,
+        "p95": 9.771292855613865,
+        "p99": 11.242508222465402
+      },
+      "dispatch_lag_s": {
+        "count": 31,
+        "p50": 0.0005787139110680073,
+        "p95": 0.0011454239517973974,
+        "p99": 0.001166739038205833
+      }
+    },
+    "small-4": {
+      "total": 36,
+      "successful": 36,
+      "status_counts": {
+        "ok": 36
+      },
+      "successful_requests_per_s": 0.1159786558432374,
+      "ttft_slo_eligible": 36,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.8333333333333334,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 36,
+        "p50": 0.06648898450657725,
+        "p95": 7.907642520440277,
+        "p99": 9.547815481503493
+      },
+      "ttft_from_arrival_s": {
+        "count": 36,
+        "p50": 0.0670348149123754,
+        "p95": 7.908388789891923,
+        "p99": 9.548536582450392
+      },
+      "tpot_s": {
+        "count": 36,
+        "p50": 0.011521822944617458,
+        "p95": 0.013827639525212968,
+        "p99": 0.015018197161927153
+      },
+      "latency_s": {
+        "count": 36,
+        "p50": 4.275117040029727,
+        "p95": 9.349197672388982,
+        "p99": 10.650523897341916
+      },
+      "dispatch_lag_s": {
+        "count": 36,
+        "p50": 0.0006889384267338983,
+        "p95": 0.0010449383668236223,
+        "p99": 0.001119378728827769
+      }
+    },
+    "small-5": {
+      "total": 40,
+      "successful": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "successful_requests_per_s": 0.12886517315915266,
+      "ttft_slo_eligible": 40,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.875,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 40,
+        "p50": 0.0793090530205518,
+        "p95": 4.481038833467755,
+        "p99": 4.891822420484386
+      },
+      "ttft_from_arrival_s": {
+        "count": 40,
+        "p50": 0.08005652494580318,
+        "p95": 4.481256076543805,
+        "p99": 4.892326422317256
+      },
+      "tpot_s": {
+        "count": 40,
+        "p50": 0.011616172222500571,
+        "p95": 0.014901213961648943,
+        "p99": 0.015081260173699694
+      },
+      "latency_s": {
+        "count": 40,
+        "p50": 2.1762496643932536,
+        "p95": 8.380266110354563,
+        "p99": 10.06823517828947
+      },
+      "dispatch_lag_s": {
+        "count": 40,
+        "p50": 0.0006038180116121339,
+        "p95": 0.0011570060118600621,
+        "p99": 0.0013084587643368193
+      }
+    },
+    "small-6": {
+      "total": 43,
+      "successful": 43,
+      "status_counts": {
+        "ok": 43
+      },
+      "successful_requests_per_s": 0.13853006114608912,
+      "ttft_slo_eligible": 43,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.9069767441860465,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 43,
+        "p50": 0.04290279699489474,
+        "p95": 5.867676422907965,
+        "p99": 9.111373677221124
+      },
+      "ttft_from_arrival_s": {
+        "count": 43,
+        "p50": 0.04337858385812865,
+        "p95": 5.86853418335632,
+        "p99": 9.112363873415916
+      },
+      "tpot_s": {
+        "count": 43,
+        "p50": 0.011644856080671909,
+        "p95": 0.015020775904807234,
+        "p99": 0.0150877358394269
+      },
+      "latency_s": {
+        "count": 43,
+        "p50": 1.2208488939795643,
+        "p95": 14.293540266295885,
+        "p99": 18.36662384550552
+      },
+      "dispatch_lag_s": {
+        "count": 43,
+        "p50": 0.0005428129034328322,
+        "p95": 0.0011814366422584043,
+        "p99": 0.001740343053662058
+      }
+    },
+    "small-7": {
+      "total": 44,
+      "successful": 44,
+      "status_counts": {
+        "ok": 44
+      },
+      "successful_requests_per_s": 0.14175169047506794,
+      "ttft_slo_eligible": 44,
+      "tpot_slo_eligible": 0,
+      "ttft_slo_attainment": 0.9090909090909091,
+      "tpot_slo_attainment": null,
+      "tpot_slo_attainment_lower_bound": null,
+      "tpot_unmeasurable": 0,
+      "ttft_s": {
+        "count": 44,
+        "p50": 0.11191990307997912,
+        "p95": 5.01260854328284,
+        "p99": 5.264900404261425
+      },
+      "ttft_from_arrival_s": {
+        "count": 44,
+        "p50": 0.1125297599928956,
+        "p95": 5.0135918719918795,
+        "p99": 5.26533898508062
+      },
+      "tpot_s": {
+        "count": 44,
+        "p50": 0.012761263088522226,
+        "p95": 0.015249492574081853,
+        "p99": 0.016130786180753438
+      },
+      "latency_s": {
+        "count": 44,
+        "p50": 2.9070195636013523,
+        "p95": 7.662514817167541,
+        "p99": 9.973653076014017
+      },
+      "dispatch_lag_s": {
+        "count": 44,
+        "p50": 0.0006849018770305193,
+        "p95": 0.001065584792772256,
+        "p99": 0.0011332800179235925
+      }
+    }
+  }
+}
