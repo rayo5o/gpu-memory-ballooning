@@ -121,10 +121,16 @@ json.dump(d, open(sys.argv[3], 'w', encoding='utf-8'), indent=2)
 ORDERS=("fixed naive paper migrate_lo migrate_hi"
         "migrate_hi migrate_lo paper naive fixed"
         "paper migrate_hi fixed migrate_lo naive")
-for round in 1 2 3; do
-  for mode in ${ORDERS[$((round - 1))]}; do
-    run_round "$mode" "$round"
+# RUNS 只跑指定的「設定:第幾輪」（例如 "fixed:3 naive:3"），給補跑中斷的輪次用（見 experiments/oversub-migrate-fill/）
+if [ -z "${RUNS:-}" ]; then
+  RUNS=""
+  for round in 1 2 3; do
+    for mode in ${ORDERS[$((round - 1))]}; do RUNS+="$mode:$round "; done
   done
+fi
+echo $RUNS > "$RESULT_DIR/runs.txt"  # check.py 照這份檢查
+for run in $RUNS; do
+  run_round "${run%%:*}" "${run##*:}"
 done
 
 python3 "$EXP/summarize.py" "$RESULT_DIR" || any_failed=1
