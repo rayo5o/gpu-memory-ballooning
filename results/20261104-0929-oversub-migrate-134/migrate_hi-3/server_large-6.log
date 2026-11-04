@@ -1,0 +1,28 @@
+[kvcached][INFO][2026-11-04 05:47:45][patch_base.py:98] Applying 16 patches for vllm
+INFO 11-04 05:47:47 [nixl_utils.py:32] Setting UCX_RCACHE_MAX_UNRELEASED to '1024' to avoid a rare memory leak in UCX when using NIXL.
+WARNING 11-04 05:47:47 [nixl_utils.py:62] NIXL is not available
+WARNING 11-04 05:47:47 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-11-04 05:47:47][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-11-04 05:47:47][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:47][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:47][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:47][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 05:47:48][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, model_runner_v2, kv_layout_v2, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, mamba_partial_tail
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347] 
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347]        █     █     █▄   ▄█
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.30.0
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347]   █▄█▀ █     █     █     █  model   Qwen/Qwen2.5-7B-Instruct
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:347] 
+(APIServer pid=189687) INFO 11-04 05:47:48 [api_utils.py:286] non-default args: {'model_tag': 'Qwen/Qwen2.5-7B-Instruct', 'port': 40906, 'model': 'Qwen/Qwen2.5-7B-Instruct', 'max_model_len': 2048, 'served_model_name': ['large-6'], 'enable_sleep_mode': True, 'enable_prefix_caching': False}
+(APIServer pid=189687) INFO 11-04 05:47:48 [arg_utils.py:849] HF_HUB_OFFLINE is True, replace model_id [Qwen/Qwen2.5-7B-Instruct] to model_path [/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28]
+(APIServer pid=189687) INFO 11-04 05:47:48 [model.py:618] Enabling cumem allocator because sleep mode requires it.
+(APIServer pid=189687) INFO 11-04 05:47:48 [model.py:692] Resolved architecture: Qwen2ForCausalLM
+(APIServer pid=189687) INFO 11-04 05:47:48 [model.py:2030] Using max model len 2048
+(APIServer pid=189687) INFO 11-04 05:47:48 [kernel.py:416] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+[kvcached][INFO][2026-11-04 05:47:53][patch_base.py:98] Applying 16 patches for vllm

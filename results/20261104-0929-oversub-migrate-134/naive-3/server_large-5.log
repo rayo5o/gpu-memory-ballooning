@@ -1,0 +1,627 @@
+[kvcached][INFO][2026-11-04 06:39:08][patch_base.py:98] Applying 16 patches for vllm
+INFO 11-04 06:39:10 [nixl_utils.py:32] Setting UCX_RCACHE_MAX_UNRELEASED to '1024' to avoid a rare memory leak in UCX when using NIXL.
+WARNING 11-04 06:39:10 [nixl_utils.py:62] NIXL is not available
+WARNING 11-04 06:39:10 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-11-04 06:39:11][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:11][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, model_runner_v2, kv_layout_v2, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, mamba_partial_tail
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347] 
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347]        █     █     █▄   ▄█
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.30.0
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347]   █▄█▀ █     █     █     █  model   Qwen/Qwen2.5-7B-Instruct
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:347] 
+(APIServer pid=307566) INFO 11-04 06:39:12 [api_utils.py:286] non-default args: {'model_tag': 'Qwen/Qwen2.5-7B-Instruct', 'port': 40910, 'model': 'Qwen/Qwen2.5-7B-Instruct', 'max_model_len': 2048, 'served_model_name': ['large-5'], 'enable_sleep_mode': True, 'enable_prefix_caching': False}
+(APIServer pid=307566) INFO 11-04 06:39:12 [arg_utils.py:849] HF_HUB_OFFLINE is True, replace model_id [Qwen/Qwen2.5-7B-Instruct] to model_path [/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28]
+(APIServer pid=307566) INFO 11-04 06:39:12 [model.py:618] Enabling cumem allocator because sleep mode requires it.
+(APIServer pid=307566) INFO 11-04 06:39:12 [model.py:692] Resolved architecture: Qwen2ForCausalLM
+(APIServer pid=307566) INFO 11-04 06:39:12 [model.py:2030] Using max model len 2048
+(APIServer pid=307566) INFO 11-04 06:39:12 [kernel.py:416] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+[kvcached][INFO][2026-11-04 06:39:17][patch_base.py:98] Applying 16 patches for vllm
+WARNING 11-04 06:39:19 [nixl_utils.py:62] NIXL is not available
+WARNING 11-04 06:39:19 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-11-04 06:39:20][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][version_utils.py:199] Detected vllm version: 0.30.0
+[kvcached][INFO][2026-11-04 06:39:20][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, model_runner_v2, kv_layout_v2, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, mamba_partial_tail
+(EngineCore pid=308801) [kvcached][INFO][2026-11-04 06:39:21][interfaces.py:112] kvcached async scheduler enabled
+(EngineCore pid=308801) INFO 11-04 06:39:21 [core.py:123] Initializing a V1 LLM engine (v0.30.0) with config: model='/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28', speculative_config=None, tokenizer='/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=large-5, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'compile_sizes': [], 'compile_ranges_endpoints': [2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)
+(EngineCore pid=308801) INFO 11-04 06:39:21 [parallel_state.py:1827] world_size=1 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_b9ba1f7294a5412198f69a7f9a0c32a4 backend=nccl
+(EngineCore pid=308801) INFO 11-04 06:39:21 [parallel_state.py:2267] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank N/A, EPLB rank N/A
+(EngineCore pid=308801) INFO 11-04 06:39:21 [gpu_worker.py:441] Using V2 Model Runner
+(EngineCore pid=308801) [kvcached][WARNING][2026-11-04 06:39:21][patches.py:2800] Ignoring vLLM's whole-device startup memory guard because kvcached provides virtual KV capacity: free=29795287040 bytes, requested=30977097728 bytes
+(EngineCore pid=308801) Worker 0 IPC listener started at /tmp/kvcached-tp-kvc_1809_gpu2-bcc0e629/w0.sock
+(EngineCore pid=308801) INFO 11-04 06:39:22 [model_runner.py:396] Loading model from scratch...
+(EngineCore pid=308801) INFO 11-04 06:39:22 [cuda.py:538] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=308801) INFO 11-04 06:39:22 [flash_attn.py:1116] Using FlashAttention version 2
+(EngineCore pid=308801) INFO 11-04 06:39:23 [weight_utils.py:895] Filesystem type for checkpoints: XFS. Checkpoint size: 14.19 GiB. Available RAM: 521.95 GiB.
+(EngineCore pid=308801) INFO 11-04 06:39:23 [weight_utils.py:918] Auto-prefetch is disabled because the filesystem (XFS) is not a recognized network FS (NFS/Lustre). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+(EngineCore pid=308801) Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+(EngineCore pid=308801) Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:01<00:03,  1.19s/it]
+(EngineCore pid=308801) Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:02<00:02,  1.49s/it]
+(EngineCore pid=308801) Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:04<00:01,  1.37s/it]
+(EngineCore pid=308801) Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:05<00:00,  1.21s/it]
+(EngineCore pid=308801) Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:05<00:00,  1.27s/it]
+(EngineCore pid=308801) 
+(EngineCore pid=308801) INFO 11-04 06:39:28 [default_loader.py:430] Loading weights took 5.13 seconds
+(EngineCore pid=308801) INFO 11-04 06:39:29 [model_runner.py:428] Model loading took 14.29 GiB memory and 7.331991 seconds
+(EngineCore pid=308801) INFO 11-04 06:39:29 [topk_topp_sampler.py:78] Using FlashInfer for top-p & top-k sampling.
+(EngineCore pid=308801) INFO 11-04 06:39:29 [utils.py:320] Using BLNHC KV cache layout.
+(EngineCore pid=308801) INFO 11-04 06:39:30 [caching.py:343] reconstructed serializable fn from standalone compile artifacts. num_artifacts=3 num_submods=29
+(EngineCore pid=308801) INFO 11-04 06:39:30 [decorators.py:313] Directly load AOT compilation from path /home/ray/.cache/vllm/torch_compile_cache/torch_aot_compile/768102636509b4deb6372dee24566a4b9eca3fcbdf522728d90c60f37a03e599/rank_0_0/model
+(EngineCore pid=308801) INFO 11-04 06:39:30 [monitor.py:53] torch.compile took 0.17 s in total
+(EngineCore pid=308801) INFO 11-04 06:39:30 [monitor.py:81] Initial profiling/warmup run took 0.15 s
+(EngineCore pid=308801) Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:00<00:06,  8.02it/s]Capturing CUDA graphs (PIECEWISE):   6%|▌         | 3/51 [00:00<00:03, 12.50it/s]Capturing CUDA graphs (PIECEWISE):  10%|▉         | 5/51 [00:00<00:03, 14.03it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:00<00:02, 14.75it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:00<00:02, 15.40it/s]Capturing CUDA graphs (PIECEWISE):  22%|██▏       | 11/51 [00:00<00:02, 16.11it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:00<00:02, 16.74it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:00<00:02, 17.23it/s]Capturing CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:01<00:02, 15.48it/s]Capturing CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:01<00:01, 17.73it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:01<00:01, 19.31it/s]Capturing CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:01<00:01, 19.95it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:01<00:01, 21.29it/s]Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:01<00:00, 22.14it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:01<00:00, 23.06it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:02<00:00, 23.70it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:02<00:00, 22.91it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:02<00:00, 23.94it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:02<00:00, 24.73it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:02<00:00, 25.53it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 20.17it/s]
+(EngineCore pid=308801) Capturing CUDA graphs (FULL):   0%|          | 0/2 [00:00<?, ?it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00, 32.45it/s]
+(EngineCore pid=308801) INFO 11-04 06:39:34 [model_runner.py:1066] Graph capturing finished in 3 secs, took 0.32 GiB
+(EngineCore pid=308801) [kvcached][WARNING][2026-11-04 06:39:35][patches.py:3012] Using kvcached process-local KV capacity: budget=30977097728 bytes, weights=15343489024 bytes, torch_peak=310384128 bytes, cudagraph=413138944 bytes (ignored), available=15323224576 bytes; whole-device non-torch and CUDA Graph deltas are ignored
+(EngineCore pid=308801) INFO 11-04 06:39:35 [kv_cache_utils.py:2395] GPU KV cache size: 267,200 tokens, Maximum concurrency for 2,048 tokens per request: 130.47x
+(EngineCore pid=308801) [kvcached][INFO][2026-11-04 06:39:35][model_runner_v2.py:226] kvcached MRV2 persistent allocation: pools=28 page_bytes=32768 blocks=16700 layout=BLNHC
+(EngineCore pid=308801) INFO 11-04 06:39:35 [kernel_warmup.py:172] JIT kernel warmup starting.
+(EngineCore pid=308801) INFO 11-04 06:39:35 [kernel_warmup.py:185] JIT kernel warmup finished in 0.00s.
+(EngineCore pid=308801) Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:03, 16.09it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:00<00:02, 16.56it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:00<00:02, 16.91it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:00<00:02, 17.07it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:00<00:02, 17.68it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:00<00:02, 18.09it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:00<00:01, 18.61it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:00<00:01, 18.99it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:01<00:01, 21.00it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:01<00:01, 22.31it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:01<00:01, 23.47it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:01<00:00, 24.63it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:01<00:00, 25.25it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:01<00:00, 25.98it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:01<00:00, 26.67it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:01<00:00, 27.05it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:01<00:00, 27.38it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:01<00:00, 28.11it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:02<00:00, 29.00it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 23.68it/s]
+(EngineCore pid=308801) Capturing CUDA graphs (FULL):   0%|          | 0/35 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  11%|█▏        | 4/35 [00:00<00:00, 35.92it/s]Capturing CUDA graphs (FULL):  23%|██▎       | 8/35 [00:00<00:00, 36.11it/s]Capturing CUDA graphs (FULL):  37%|███▋      | 13/35 [00:00<00:00, 38.59it/s]Capturing CUDA graphs (FULL):  51%|█████▏    | 18/35 [00:00<00:00, 40.40it/s]Capturing CUDA graphs (FULL):  66%|██████▌   | 23/35 [00:00<00:00, 42.22it/s]Capturing CUDA graphs (FULL):  80%|████████  | 28/35 [00:00<00:00, 34.04it/s]Capturing CUDA graphs (FULL):  97%|█████████▋| 34/35 [00:00<00:00, 39.00it/s]Capturing CUDA graphs (FULL): 100%|██████████| 35/35 [00:00<00:00, 38.80it/s]
+(EngineCore pid=308801) INFO 11-04 06:39:39 [model_runner.py:1066] Graph capturing finished in 4 secs, took 0.18 GiB
+(EngineCore pid=308801) INFO 11-04 06:39:39 [gpu_worker.py:825] CUDA graph pool memory: 0.18 GiB (actual), 0.38 GiB (estimated), difference: 0.21 GiB (116.5%).
+(EngineCore pid=308801) INFO 11-04 06:39:39 [gpu_worker.py:888] Free memory on device (27.75/31.36 GiB) on startup. Desired GPU memory utilization is (0.92, 28.85 GiB). Actual usage is 14.32 GiB for consumed memory (weights + non-torch), 0.26 GiB for peak activation, and 0.18 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=14975097344` (13.95 GiB) to fit into requested memory, or `--kv-cache-memory=13793286656` (12.85 GiB) to fully utilize gpu memory. Current kv cache memory in use is 14.27 GiB.
+(EngineCore pid=308801) INFO 11-04 06:39:40 [jit_monitor.py:85] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(EngineCore pid=308801) INFO 11-04 06:39:40 [torch_utils.py:287] Reducing Torch threads from 64 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore pid=308801) INFO 11-04 06:39:40 [core.py:372] init engine (profile, create kv cache, warmup model) took 11.25 s (compilation: 0.17 s)
+Init C++ PageAllocator: num_layers=28, mem_size_per_layer=521MB, total_mem_size=14612MB, page_size=2MB, world_size=1, pp_rank=0, async_sched=1, contiguous_layout=1, enable_prealloc=1, num_kv_buffers=1, group_id=0, min_reserved_pages=5, max_reserved_pages=10
+(EngineCore pid=308801) [kvcached][INFO][2026-11-04 06:39:40][patches.py:1290] Installed physical release barrier for 1 vLLM workers
+(EngineCore pid=308801) INFO 11-04 06:39:40 [kernel.py:416] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(APIServer pid=307566) INFO 11-04 06:39:40 [entry.py:135] Supported tasks: ['generate']
+(APIServer pid=307566) WARNING 11-04 06:39:40 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(APIServer pid=307566) INFO 11-04 06:39:40 [factories.py:76] Scale-out endpoints are disabled. Set --enable-scale-out to enable them.
+(APIServer pid=307566) INFO 11-04 06:39:41 [hf.py:642] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(APIServer pid=307566) WARNING 11-04 06:39:41 [model.py:1772] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(APIServer pid=307566) INFO 11-04 06:39:41 [entry.py:139] Starting vLLM server on http://0.0.0.0:40910
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:61] Available routes are:
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /openapi.json, Methods: GET, HEAD
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /docs, Methods: GET, HEAD
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /redoc, Methods: GET, HEAD
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /load, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /version, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /health, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /metrics, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /tokenize, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /detokenize, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/models, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /ping, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /ping, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /invocations, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /reset_prefix_cache, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /reset_mm_cache, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /reset_encoder_cache, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /pause, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /resume, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /abort_requests, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /is_paused, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /init_weight_transfer_engine, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /start_weight_update, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /start_draft_weight_update, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /update_weights, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /finish_weight_update, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /update_weight_version, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /weight_info, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /get_world_size, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /collective_rpc, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /server_info, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /sleep, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /wake_up, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /is_sleeping, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/chat/completions, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/chat/completions/batch, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/responses, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/responses/{response_id}, Methods: GET
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/completions, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/messages, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /v1/messages/count_tokens, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /generative_scoring, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /scale_elastic_ep, Methods: POST
+(APIServer pid=307566) INFO 11-04 06:39:41 [launcher.py:70] Route: /is_scaling_elastic_ep, Methods: POST
+(APIServer pid=307566) INFO:     Started server process [307566]
+(APIServer pid=307566) INFO:     Waiting for application startup.
+(APIServer pid=307566) INFO:     Application startup complete.
+(APIServer pid=307566) INFO:     127.0.0.1:46544 - "GET /health HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:39:43 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:39:43 [sleep_mode_backend.py:183] Using sleep-mode backend: cumem
+(EngineCore pid=308801) INFO 11-04 06:40:00 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:40:00 [gpu_worker.py:276] Sleep mode freed 14.4 GiB memory, 4.62 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:40:00 [abstract.py:346] It took 17.390930 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:46556 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:45:32 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:45:33 [abstract.py:364] It took 0.649886 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:45:33 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:57700 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57700 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57704 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) WARNING 11-04 06:45:33 [jit_monitor.py:141] Triton kernel JIT compilation during inference: _gumbel_sample_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=307566) INFO:     127.0.0.1:57722 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57700 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57700 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:45:41 [loggers.py:315] Engine 000: Avg prompt throughput: 134.2 tokens/s, Avg generation throughput: 226.5 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:57722 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:57700 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54072 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54072 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:45:50 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:45:51 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:45:51 [gpu_worker.py:276] Sleep mode freed 14.58 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:45:51 [abstract.py:346] It took 0.753890 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:54072 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:45:51 [loggers.py:315] Engine 000: Avg prompt throughput: 103.7 tokens/s, Avg generation throughput: 151.9 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:46:00 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:46:01 [abstract.py:364] It took 0.607314 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:46:01 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:42010 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42010 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:01 [loggers.py:315] Engine 000: Avg prompt throughput: 9.0 tokens/s, Avg generation throughput: 5.1 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 35.3%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:42020 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:46:09 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:46:09 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:46:09 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:46:09 [abstract.py:346] It took 0.591333 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:42020 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:11 [loggers.py:315] Engine 000: Avg prompt throughput: 5.9 tokens/s, Avg generation throughput: 77.4 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:46:15 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:46:16 [abstract.py:364] It took 0.615433 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:46:16 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:58552 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58552 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58574 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:21 [loggers.py:315] Engine 000: Avg prompt throughput: 52.0 tokens/s, Avg generation throughput: 84.4 tokens/s, Running: 3 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.3%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:58046 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58048 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58056 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:46:28 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:46:29 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:46:29 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:46:29 [abstract.py:346] It took 0.585197 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:58046 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:31 [loggers.py:315] Engine 000: Avg prompt throughput: 38.0 tokens/s, Avg generation throughput: 194.3 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:46:38 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:46:39 [abstract.py:364] It took 0.655991 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:46:39 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:55510 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55518 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:41 [loggers.py:315] Engine 000: Avg prompt throughput: 27.3 tokens/s, Avg generation throughput: 62.4 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 35.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:55528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46836 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:46:51 [loggers.py:315] Engine 000: Avg prompt throughput: 15.9 tokens/s, Avg generation throughput: 102.4 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:46838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:48448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:01 [loggers.py:315] Engine 000: Avg prompt throughput: 97.5 tokens/s, Avg generation throughput: 59.3 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.1%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:47:06 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:47:07 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:47:07 [gpu_worker.py:276] Sleep mode freed 14.58 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:47:07 [abstract.py:346] It took 0.585838 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:48448 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:11 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 39.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:47:16 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:47:16 [abstract.py:364] It took 0.687785 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:47:16 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:49330 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:49330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:49336 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:49346 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:49336 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:21 [loggers.py:315] Engine 000: Avg prompt throughput: 71.1 tokens/s, Avg generation throughput: 84.3 tokens/s, Running: 3 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.7%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:49346 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55290 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:49330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55304 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:47:29 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:47:30 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:47:30 [gpu_worker.py:276] Sleep mode freed 14.53 GiB memory, 12.54 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:47:30 [abstract.py:346] It took 0.636423 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:49336 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:31 [loggers.py:315] Engine 000: Avg prompt throughput: 16.1 tokens/s, Avg generation throughput: 109.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:47:33 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:47:33 [abstract.py:364] It took 0.682840 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:47:33 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:46118 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46118 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46118 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:41 [loggers.py:315] Engine 000: Avg prompt throughput: 36.6 tokens/s, Avg generation throughput: 72.3 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:33476 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:51 [loggers.py:315] Engine 000: Avg prompt throughput: 3.5 tokens/s, Avg generation throughput: 26.8 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:44432 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:47:54 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:47:55 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:47:55 [gpu_worker.py:276] Sleep mode freed 14.53 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:47:55 [abstract.py:346] It took 0.594711 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:44432 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:47:59 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:48:00 [abstract.py:364] It took 0.613037 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:48:00 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:42006 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42006 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42018 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:01 [loggers.py:315] Engine 000: Avg prompt throughput: 65.5 tokens/s, Avg generation throughput: 46.5 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 35.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:42018 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:11 [loggers.py:315] Engine 000: Avg prompt throughput: 10.0 tokens/s, Avg generation throughput: 88.1 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:42028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:44778 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:44788 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:44788 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:48:18 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:48:19 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:48:19 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 12.54 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:48:19 [abstract.py:346] It took 0.801978 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:42028 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:21 [loggers.py:315] Engine 000: Avg prompt throughput: 28.6 tokens/s, Avg generation throughput: 89.3 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 76.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:48:29 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:48:30 [abstract.py:364] It took 0.617153 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:48:30 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:38192 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:38192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:31 [loggers.py:315] Engine 000: Avg prompt throughput: 4.1 tokens/s, Avg generation throughput: 4.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:38192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:41 [loggers.py:315] Engine 000: Avg prompt throughput: 4.3 tokens/s, Avg generation throughput: 0.7 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.4%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:48:47 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:48:48 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:48:48 [gpu_worker.py:276] Sleep mode freed 14.45 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:48:48 [abstract.py:346] It took 0.896776 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:55734 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:48:51 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:49:05 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:49:06 [abstract.py:364] It took 0.674603 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:49:06 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:59298 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:59298 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:48014 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:49:11 [loggers.py:315] Engine 000: Avg prompt throughput: 30.8 tokens/s, Avg generation throughput: 9.3 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:48016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:48026 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:48026 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:49:21 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(APIServer pid=307566) INFO 11-04 06:49:21 [loggers.py:315] Engine 000: Avg prompt throughput: 12.0 tokens/s, Avg generation throughput: 126.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:49:21 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:49:21 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:49:21 [abstract.py:346] It took 0.585104 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:48026 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:49:31 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:49:31 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:49:32 [abstract.py:364] It took 0.612720 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:49:32 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:37300 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:37300 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:37306 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55990 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:49:41 [loggers.py:315] Engine 000: Avg prompt throughput: 72.9 tokens/s, Avg generation throughput: 34.6 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.0%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:49:44 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:49:45 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:49:45 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 12.54 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:49:45 [abstract.py:346] It took 0.590033 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:37306 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:49:51 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 43.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:50:01 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:50:02 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:50:03 [abstract.py:364] It took 0.631671 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:50:03 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:47406 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47406 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47422 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:50:08 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:50:08 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:50:08 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 12.54 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:50:08 [abstract.py:346] It took 0.775876 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:47406 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:50:11 [loggers.py:315] Engine 000: Avg prompt throughput: 17.8 tokens/s, Avg generation throughput: 71.9 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 77.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:50:16 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:50:17 [abstract.py:364] It took 0.652265 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:50:17 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:46794 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:50:21 [loggers.py:315] Engine 000: Avg prompt throughput: 21.8 tokens/s, Avg generation throughput: 40.3 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:50:25 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:50:25 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:50:25 [gpu_worker.py:276] Sleep mode freed 14.38 GiB memory, 12.61 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:50:25 [abstract.py:346] It took 0.583259 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:52122 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:50:31 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 3.8 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:50:32 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:50:33 [abstract.py:364] It took 0.614010 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:50:33 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:55898 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55898 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55908 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:59016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:50:41 [loggers.py:315] Engine 000: Avg prompt throughput: 43.3 tokens/s, Avg generation throughput: 27.5 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:50:51 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 6.1 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:51:01 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.2%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:51:26 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:51:26 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:51:26 [gpu_worker.py:276] Sleep mode freed 14.45 GiB memory, 6.51 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:51:26 [abstract.py:346] It took 0.591041 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:50864 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:53:53 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:53:54 [abstract.py:364] It took 0.619107 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:53:54 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:41862 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41866 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41896 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41906 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41906 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41866 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:01 [loggers.py:315] Engine 000: Avg prompt throughput: 237.9 tokens/s, Avg generation throughput: 362.0 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 80.3%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:54:02 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:54:03 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:54:03 [gpu_worker.py:276] Sleep mode freed 14.64 GiB memory, 6.73 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:54:03 [abstract.py:346] It took 0.587745 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:41868 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:08 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:54:09 [abstract.py:364] It took 0.739720 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:54:09 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:50266 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50266 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40876 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:11 [loggers.py:315] Engine 000: Avg prompt throughput: 23.0 tokens/s, Avg generation throughput: 76.2 tokens/s, Running: 3 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:40882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40916 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43904 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43910 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:21 [loggers.py:315] Engine 000: Avg prompt throughput: 104.1 tokens/s, Avg generation throughput: 253.0 tokens/s, Running: 6 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.6%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:50274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40916 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:31 [loggers.py:315] Engine 000: Avg prompt throughput: 21.0 tokens/s, Avg generation throughput: 221.4 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.7%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:54460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54474 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:41 [loggers.py:315] Engine 000: Avg prompt throughput: 101.3 tokens/s, Avg generation throughput: 101.5 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:54460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:37322 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:37330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:37338 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54474 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:54:51 [loggers.py:315] Engine 000: Avg prompt throughput: 115.6 tokens/s, Avg generation throughput: 172.9 tokens/s, Running: 3 reqs, Waiting: 0 reqs, GPU KV cache usage: 80.0%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:37330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:01 [loggers.py:315] Engine 000: Avg prompt throughput: 61.3 tokens/s, Avg generation throughput: 117.9 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.6%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:55:02 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:55:03 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:55:03 [gpu_worker.py:276] Sleep mode freed 14.58 GiB memory, 6.73 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:55:03 [abstract.py:346] It took 0.623261 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:54330 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:07 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:55:08 [abstract.py:364] It took 0.618801 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:55:08 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:54340 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54340 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54342 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54348 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54358 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54342 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:11 [loggers.py:315] Engine 000: Avg prompt throughput: 43.7 tokens/s, Avg generation throughput: 74.3 tokens/s, Running: 5 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.3%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:43364 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:43372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:54348 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:55:18 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:55:19 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:55:19 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 12.78 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:55:19 [abstract.py:346] It took 0.589519 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:54342 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:21 [loggers.py:315] Engine 000: Avg prompt throughput: 11.1 tokens/s, Avg generation throughput: 143.8 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:55:28 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:55:28 [abstract.py:364] It took 0.615265 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:55:28 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:39544 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:39544 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:55:28 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:55:29 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:55:29 [gpu_worker.py:276] Sleep mode freed 14.45 GiB memory, 12.81 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:55:29 [abstract.py:346] It took 0.587863 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:39544 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:31 [loggers.py:315] Engine 000: Avg prompt throughput: 4.3 tokens/s, Avg generation throughput: 0.7 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:55:39 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:55:39 [abstract.py:364] It took 0.629428 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:55:39 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:35254 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:35254 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55574 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55584 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:41 [loggers.py:315] Engine 000: Avg prompt throughput: 34.4 tokens/s, Avg generation throughput: 28.4 tokens/s, Running: 2 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.1%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:55584 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:55584 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:55:49 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:55:50 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:55:50 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 6.73 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:55:50 [abstract.py:346] It took 0.586054 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:55574 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:55:51 [loggers.py:315] Engine 000: Avg prompt throughput: 8.4 tokens/s, Avg generation throughput: 106.9 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:56:01 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:56:03 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:56:04 [abstract.py:364] It took 0.608527 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:56:04 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:50798 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50798 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50812 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:56:11 [loggers.py:315] Engine 000: Avg prompt throughput: 21.4 tokens/s, Avg generation throughput: 103.1 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:36718 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:50806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:36722 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:56:16 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:56:16 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:56:16 [gpu_worker.py:276] Sleep mode freed 14.47 GiB memory, 6.73 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:56:16 [abstract.py:346] It took 0.585023 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:50806 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:56:21 [api_router.py:36] wake up the engine with tags: None
+(APIServer pid=307566) INFO 11-04 06:56:21 [loggers.py:315] Engine 000: Avg prompt throughput: 21.8 tokens/s, Avg generation throughput: 48.7 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 79.3%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:56:21 [abstract.py:364] It took 0.661413 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:56:21 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:40360 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:40360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:56:31 [loggers.py:315] Engine 000: Avg prompt throughput: 43.3 tokens/s, Avg generation throughput: 33.6 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.9%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:56:41 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 78.9%, Prefix cache hit rate: 0.0%
+(EngineCore pid=308801) INFO 11-04 06:57:06 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:57:07 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:57:07 [gpu_worker.py:276] Sleep mode freed 14.45 GiB memory, 6.73 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:57:07 [abstract.py:346] It took 0.838151 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:53676 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:58:28 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:58:28 [abstract.py:364] It took 0.610686 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:58:28 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:58374 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58374 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58386 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58404 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58414 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58428 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58472 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58484 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58506 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58472 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:58:31 [loggers.py:315] Engine 000: Avg prompt throughput: 301.2 tokens/s, Avg generation throughput: 180.0 tokens/s, Running: 14 reqs, Waiting: 0 reqs, GPU KV cache usage: 83.0%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:47884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47906 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:58:41 [loggers.py:315] Engine 000: Avg prompt throughput: 145.0 tokens/s, Avg generation throughput: 630.4 tokens/s, Running: 10 reqs, Waiting: 0 reqs, GPU KV cache usage: 83.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:47870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58472 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58472 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:58:51 [loggers.py:315] Engine 000: Avg prompt throughput: 123.8 tokens/s, Avg generation throughput: 344.8 tokens/s, Running: 4 reqs, Waiting: 0 reqs, GPU KV cache usage: 82.7%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:47870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:41706 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47868 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:58436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:53656 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:53668 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:59:01 [loggers.py:315] Engine 000: Avg prompt throughput: 107.6 tokens/s, Avg generation throughput: 251.7 tokens/s, Running: 5 reqs, Waiting: 0 reqs, GPU KV cache usage: 82.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:47870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:47890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:59:06 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:59:07 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:59:07 [gpu_worker.py:276] Sleep mode freed 14.81 GiB memory, 13.03 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:59:07 [abstract.py:346] It took 0.699699 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:41706 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:59:11 [loggers.py:315] Engine 000: Avg prompt throughput: 8.4 tokens/s, Avg generation throughput: 76.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 82.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:59:19 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 06:59:20 [abstract.py:364] It took 0.615846 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 06:59:20 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:46730 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46730 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46740 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46742 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46758 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46766 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46770 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46782 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46796 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:59:21 [loggers.py:315] Engine 000: Avg prompt throughput: 115.7 tokens/s, Avg generation throughput: 36.1 tokens/s, Running: 6 reqs, Waiting: 0 reqs, GPU KV cache usage: 81.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:46742 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42816 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:59:31 [loggers.py:315] Engine 000: Avg prompt throughput: 39.6 tokens/s, Avg generation throughput: 219.9 tokens/s, Running: 4 reqs, Waiting: 0 reqs, GPU KV cache usage: 81.5%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO:     127.0.0.1:42828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:42828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46742 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(EngineCore pid=308801) INFO 11-04 06:59:40 [scheduler.py:2600] setting pause state to PAUSED_NEW
+(EngineCore pid=308801) INFO 11-04 06:59:41 [cumem.py:278] CuMemAllocator: sleep freed 14.45 GiB memory in total, of which 14.45 GiB is backed up in CPU and the rest 0.00 GiB is discarded directly.
+(EngineCore pid=308801) INFO 11-04 06:59:41 [gpu_worker.py:276] Sleep mode freed 14.58 GiB memory, 13.03 GiB memory is still in use.
+(EngineCore pid=308801) INFO 11-04 06:59:41 [abstract.py:346] It took 0.724939 seconds to fall asleep.
+(APIServer pid=307566) INFO:     127.0.0.1:46742 - "POST /sleep?level=1 HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 06:59:41 [loggers.py:315] Engine 000: Avg prompt throughput: 43.3 tokens/s, Avg generation throughput: 106.5 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 80.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 06:59:51 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 80.8%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 07:01:34 [api_router.py:36] wake up the engine with tags: None
+(EngineCore pid=308801) INFO 11-04 07:01:34 [abstract.py:364] It took 0.620501 seconds to wake up tags {'kv_cache', 'weights'}.
+(EngineCore pid=308801) INFO 11-04 07:01:34 [scheduler.py:2600] setting pause state to UNPAUSED
+(APIServer pid=307566) INFO:     127.0.0.1:46334 - "POST /wake_up HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46342 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46354 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46386 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO:     127.0.0.1:46398 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=307566) INFO 11-04 07:01:41 [loggers.py:315] Engine 000: Avg prompt throughput: 82.9 tokens/s, Avg generation throughput: 136.0 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 81.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 07:01:51 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 13.6 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 81.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 07:02:01 [loggers.py:315] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 81.2%, Prefix cache hit rate: 0.0%
+(APIServer pid=307566) INFO 11-04 07:02:15 [launcher.py:129] [shutdown] API server: shutdown triggered
+(APIServer pid=307566) INFO 11-04 07:02:15 [launcher.py:145] [shutdown] API server: stopping engine client mode=abort timeout=0s
+(EngineCore pid=308801) INFO 11-04 07:02:15 [core.py:1342] [shutdown] EngineCore: trigger received signal=SIGTERM
+(EngineCore pid=308801) INFO 11-04 07:02:15 [core.py:1493] [shutdown] EngineCore: start mode=abort timeout=0s
+(EngineCore pid=308801) INFO 11-04 07:02:15 [core.py:1524] [shutdown] EngineCore: request processing complete; starting resource teardown
+(EngineCore pid=308801) INFO 11-04 07:02:15 [core.py:1355] [shutdown] EngineCore: exiting busy loop
+(APIServer pid=307566) INFO 11-04 07:02:15 [core_client.py:744] [shutdown] MPClient: start timeout=0s
+(APIServer pid=307566) INFO 11-04 07:02:15 [core_client.py:746] [shutdown] MPClient: stopping engine manager
+(APIServer pid=307566) INFO 11-04 07:02:15 [utils.py:632] [shutdown] Process manager: send sigterm to process EngineCore
+(APIServer pid=307566) WARNING 11-04 07:02:15 [utils.py:652] [shutdown] Process manager: force killing remaining processes count=1
+(APIServer pid=307566) WARNING 11-04 07:02:15 [utils.py:657] [shutdown] Process manager: force killing remaining process EngineCore pid 308801
