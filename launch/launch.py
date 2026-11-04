@@ -92,11 +92,17 @@ def build_command(cfg: dict, m: dict, port: int, fake: bool) -> list[str]:
 
 def build_env(cfg: dict, m: dict) -> dict:
     gpu = str(m["gpu"])
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
-    # AMD 的 vLLM 看 ROCR／HIP。只有 AMD 實驗的 sbatch 會設 USE_ROCM=1
+    env = dict(os.environ)
+    # AMD 的 vLLM 看 ROCR／HIP。只有 AMD 實驗的 sbatch 會設 USE_ROCM=1。
+    # Slurm 另外會設 GPU_DEVICE_ORDINAL。只改 HIP、留下 ordinal，rocprofiler 會判定
+    # 兩套編號不一致並直接中止進程（job 1810 的 server log）。
     if os.environ.get("USE_ROCM") == "1":
+        env.pop("CUDA_VISIBLE_DEVICES", None)
+        env.pop("GPU_DEVICE_ORDINAL", None)
         env["ROCR_VISIBLE_DEVICES"] = gpu
         env["HIP_VISIBLE_DEVICES"] = gpu
+    else:
+        env["CUDA_VISIBLE_DEVICES"] = gpu
     if cfg["mode"] == "kvcached":
         # 同一張卡上的模型共用一個 IPC 名稱，kvcached 才會把它們算在同一個記憶體池
         job = os.environ.get("SLURM_JOB_ID", "local")
