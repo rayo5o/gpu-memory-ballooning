@@ -165,6 +165,33 @@ def plot_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
     return [save(fig, out_dir / "wake_vs_cold.png")]
 
 
+def plot_amd_wake_latency(result_dir: Path, out_dir: Path) -> list[Path]:
+    """R9700 跟最新一份 5090 wake-latency 並排。只比方向：兩邊 vLLM 版本不同。"""
+    amd = data.load_amd_wake_latency(result_dir)
+    nvidia_dirs = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "wake-latency")
+    if not nvidia_dirs:
+        return []
+    nvidia = {r["model"]: r for r in data.load_wake_latency(nvidia_dirs[-1])}
+    models = [r["model"] for r in amd]
+    xs = list(range(len(models)))
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    width = 0.36
+    for shift, color, label, rows in (
+        (-width / 2, SERIES[1], "RTX 5090（CUDA vLLM 0.30）", [nvidia[m] for m in models]),
+        (width / 2, SERIES[0], "R9700（ROCm vLLM 0.27）", amd),
+    ):
+        means = [sum(r["wake_s"]) / len(r["wake_s"]) for r in rows]
+        bars = ax.bar([x + shift for x in xs], means, width, color=color, label=label)
+        bar_labels(ax, bars, "{:.2f}")
+    ax.set_xticks(xs, models)
+    ax.grid(axis="x", visible=False)
+    ax.set_xlabel("模型參數量")
+    ax.set_ylabel("秒（5 次平均，不含暖機）")
+    ax.set_title("休眠後喚醒到能回應：只比方向，不把秒數當同一把尺", loc="left", fontsize=11)
+    ax.legend(frameon=False)
+    return [save(fig, out_dir / "wake_vs_5090.png")]
+
+
 # switch-cost 的換卡做法，由快到慢。備份用藍色系、從頭開模型用橘色系，對照組用灰色
 SWITCH_METHODS = {
     "inplace": ("#9a9893", "原地喚醒（對照組，不換卡）"),
@@ -338,6 +365,7 @@ PLOTTERS = {
     "smoke-test": plot_smoke_test,
     "launch-check": plot_launch_check,
     "wake-latency": plot_wake_latency,
+    "amd-wake-latency": plot_amd_wake_latency,
     "main-baseline": plot_main_baseline,
     "main-router": plot_main_router,
     "main-oversub": plot_main_oversub,

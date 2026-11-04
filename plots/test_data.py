@@ -80,6 +80,19 @@ def test_load_wake_latency(tmp_path):
     assert rows[1]["mem_sleep_gb"] == pytest.approx(2.162)
 
 
+def test_load_amd_wake_latency(tmp_path):
+    (tmp_path / "wake.csv").write_text(
+        "model,method,run,total_s,ready_s,sleep_s,mem_sleep_mib,mem_mib\n"
+        "0.5B,wake,1,0.07,0.05,0.08,1286,27414\n"
+        "0.5B,cold,1,27.7,27.0,,,27940\n",
+        encoding="utf-8",
+    )
+    rows = data.load_amd_wake_latency(tmp_path)
+    assert rows[0]["model"] == "0.5B"
+    assert rows[0]["wake_s"] == [0.07]
+    assert rows[0]["mem_sleep_gb"] == pytest.approx(1.286)
+
+
 def test_load_switch_cost(tmp_path):
     (tmp_path / "switch.csv").write_text(
         "model,method,run,total_s,ready_s,mem_idle_mib,mem_mib,host_rss_mib,n_req,n_fail,wait_mean_s,wait_max_s,note\n"

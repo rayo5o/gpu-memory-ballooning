@@ -85,6 +85,11 @@ def load_launch_check(result_dir: Path) -> list[dict]:
     return rows
 
 
+def load_amd_wake_latency(result_dir: Path) -> list[dict]:
+    """R9700 的 wake.csv 跟 wake-latency 同一種格式。跟 5090 並排的圖在 make_all.py。"""
+    return load_wake_latency(result_dir)
+
+
 def load_wake_latency(result_dir: Path) -> list[dict]:
     """每種模型大小一筆：喚醒、從零啟動各次的秒數（不含 run=0 暖機），以及休眠中整張卡的記憶體。"""
     sizes: dict[str, dict] = {}
