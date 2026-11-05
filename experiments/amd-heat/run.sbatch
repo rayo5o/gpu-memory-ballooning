@@ -24,8 +24,12 @@ export USE_ROCM=1
 unset CUDA_HOME
 export HF_HOME=/work/ray/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 export PYTHONUNBUFFERED=1
-export XDG_CACHE_HOME=$ENV_DIR/cache TMPDIR=$ENV_DIR/tmp
-export TRITON_CACHE_DIR=$ENV_DIR/triton-cache VLLM_CACHE_ROOT=$ENV_DIR/vllm-cache
+# 快取與暫存放送 job 的人自己的目錄：用 mikume 的目錄時，別的帳號寫不進去，vLLM 一啟動就報 hipErrorInvalidValue
+# （#157 的 job 1978 每輪都這樣失敗；診斷 job 1979 同一張卡只換這四個目錄就正常啟動）
+CACHE_DIR=/work/$USER/amd-cache
+mkdir -p "$CACHE_DIR"/{cache,tmp,triton-cache,vllm-cache}
+export XDG_CACHE_HOME=$CACHE_DIR/cache TMPDIR=$CACHE_DIR/tmp
+export TRITON_CACHE_DIR=$CACHE_DIR/triton-cache VLLM_CACHE_ROOT=$CACHE_DIR/vllm-cache
 export FLASH_ATTENTION_TRITON_AMD_ENABLE=TRUE
 export VLLM_USE_V1=1 VLLM_USE_V2_MODEL_RUNNER=0
 export VLLM_SERVER_DEV_MODE=1
