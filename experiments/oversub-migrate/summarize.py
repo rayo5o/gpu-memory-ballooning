@@ -42,8 +42,8 @@ def migration_times(run_dir: Path) -> list[float]:
     return [start + e["t"] for e in events if e["event"] == "migrate"]
 
 
-def main() -> None:
-    result_dir = Path(sys.argv[1])
+def summarize(result_dir: Path) -> list[dict]:
+    """回傳每次重播一列，欄位是 FIELDS + EXTRA。plot.py 也用它合併多份結果。"""
     found = rows(result_dir)
     for r in found:
         run_dir = result_dir / f"{r['mode']}-{r['round']}"
@@ -55,6 +55,12 @@ def main() -> None:
         r["rejected_ratio"] = r["rejected"] / r["total"] if r["total"] else None
         start, end = phase_windows(run_dir).get(scale, (0, 0))
         r["migrations"] = sum(1 for t in migration_times(run_dir) if start <= t < end)
+    return found
+
+
+def main() -> None:
+    result_dir = Path(sys.argv[1])
+    found = summarize(result_dir)
     with open(result_dir / "results.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS + EXTRA)
         w.writeheader()
