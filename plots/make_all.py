@@ -408,7 +408,7 @@ def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, i
     bars += [(m, color, f"照熱度讓位，{label}") for m, (color, label) in HEAT.items()]
     bars = [b for b in bars if b[0] in modes]
     models = sorted(counts, key=lambda m: (gpu_of.get(m, 0), -counts[m]))
-    fig, axes = plt.subplots(2, 1, figsize=(11, 6.4), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(max(11, 0.75 * len(models)), 6.4), sharex=True)
     width = 0.8 / len(bars)
     for ax, speed in zip(axes, (4, 8)):
         for i, (mode, color, label) in enumerate(bars):
@@ -428,31 +428,44 @@ def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, i
     axes[0].legend(fontsize=8, ncol=len(bars), loc="lower left", bbox_to_anchor=(0, 1.12))
     fig.suptitle("每個模型的達標比例：最忙的模型有沒有醒著", x=0.02, ha="left", color=TEXT)
     fig.tight_layout()
-    fig.text(0.98, 0.99, "虛線左邊是第 1 張卡、右邊是第 2 張卡\n固定切分把每張卡最忙的 7B、3B 放上卡",
+    cards = "虛線左邊是第 1 張卡、右邊是第 2 張卡" if len(gpus) == 2 else f"虛線分開 {len(gpus)} 張卡，由左到右是第 1 到第 {len(gpus)} 張"
+    fig.text(0.98, 0.99, f"{cards}\n固定切分把每張卡最忙的 7B、3B 放上卡",
              ha="right", va="top", fontsize=8, color=TEXT_MUTED)
     return save(fig, out_dir / "per_model.png")
 
 
-def plot_main_heat(result_dir: Path, out_dir: Path) -> list[Path]:
-    """照熱度讓位（#150），跟最新一份 main-oversub（#100）的四種做法畫在同一張，另畫每個模型的達標比例。"""
+def plot_heat(result_dir: Path, out_dir: Path, baseline: str, *, title: str, notes: tuple[str, str]) -> list[Path]:
+    """照熱度讓位跟同一種卡上最新一份 baseline 實驗的四種做法畫在同一張，另畫每個模型的達標比例。"""
     modes = data.load_replay_results(result_dir)
     per_model = data.load_per_model(result_dir)
-    oversub = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "main-oversub")
-    if oversub:
-        modes = {**data.load_replay_results(oversub[-1]), **modes}
-        per_model = {**data.load_per_model(oversub[-1]), **per_model}
+    found = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == baseline)
+    if found:
+        modes = {**data.load_replay_results(found[-1]), **modes}
+        per_model = {**data.load_per_model(found[-1]), **per_model}
     styles = {m: (*MAIN_MODES[m], "-") for m in ("fixed", "naive", "paper", "author")}
     for m, ls, marker in (("heat_t20", "--", "v"), ("heat_t50", "-", "P"), ("heat_t100", ":", "X")):
         color, label = HEAT[m]
         styles[m] = (color, marker, f"照熱度讓位，{label}", ls)
-    made = plot_main(modes, out_dir, attainment_min=0, styles=styles,
-                     title="超賣時照熱度決定誰讓位：流量重時讓最忙的模型醒著",
-                     notes=("單純隨用隨借、兩種排程的線幾乎重疊", "固定切分只算放上卡的請求"), notes_y=(0.06, 0.08))
+    made = plot_main(modes, out_dir, attainment_min=0, styles=styles, title=title, notes=notes, notes_y=(0.06, 0.08))
     endpoints = json.loads(next(result_dir.glob("heat_t*-1/endpoints.json")).read_text(encoding="utf-8"))
     gpu_order = sorted({int(m["gpu"]) for m in endpoints["models"]})
     gpu_of = {m["name"]: gpu_order.index(int(m["gpu"])) for m in endpoints["models"]}
     made.append(plot_heat_per_model(per_model, data.request_counts(result_dir / "trace.jsonl"), gpu_of, out_dir))
     return made
+
+
+def plot_main_heat(result_dir: Path, out_dir: Path) -> list[Path]:
+    """照熱度讓位（#150），2 張 5090，對照 main-oversub（#100）。"""
+    return plot_heat(result_dir, out_dir, "main-oversub",
+                     title="超賣時照熱度決定誰讓位：流量重時讓最忙的模型醒著",
+                     notes=("單純隨用隨借、兩種排程的線幾乎重疊", "固定切分只算放上卡的請求"))
+
+
+def plot_amd_heat(result_dir: Path, out_dir: Path) -> list[Path]:
+    """照熱度讓位搬到 4 張 R9700（#154），對照 amd-oversub（#115）。"""
+    return plot_heat(result_dir, out_dir, "amd-oversub",
+                     title="4 張 R9700 照熱度讓位：4 倍速不再忽高忽低，8 倍速比動態做法高",
+                     notes=("1、2 倍速各做法差不到 3 個百分點", "固定切分只算放上卡的請求"))
 
 
 def make_replay_capacity_gb() -> float:
@@ -478,6 +491,7 @@ PLOTTERS = {
     "amd-oversub": plot_amd_oversub,
     "main-maxawake": plot_main_maxawake,
     "main-heat": plot_main_heat,
+    "amd-heat": plot_amd_heat,
     "switch-cost": plot_switch_cost,
 }
 
