@@ -1,0 +1,350 @@
+[kvcached][INFO][2026-11-05 08:55:01][patch_base.py:98] Applying 16 patches for vllm
+INFO 11-05 08:55:03 [nixl_utils.py:32] Setting UCX_RCACHE_MAX_UNRELEASED to '1024' to avoid a rare memory leak in UCX when using NIXL.
+WARNING 11-05 08:55:03 [nixl_utils.py:62] NIXL is not available
+WARNING 11-05 08:55:03 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-11-05 08:55:04][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:04][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, gpu_model_runner, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, triton_attention_scales
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345] 
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345]        █     █     █▄   ▄█
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345]   █▄█▀ █     █     █     █  model   Qwen/Qwen2.5-7B-Instruct
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:345] 
+(APIServer pid=3230910) INFO 11-05 08:55:05 [api_utils.py:273] non-default args: {'model_tag': 'Qwen/Qwen2.5-7B-Instruct', 'port': 57804, 'model': 'Qwen/Qwen2.5-7B-Instruct', 'max_model_len': 2048, 'enforce_eager': True, 'served_model_name': ['large-1'], 'enable_sleep_mode': True, 'enable_prefix_caching': False}
+(APIServer pid=3230910) INFO 11-05 08:55:05 [arg_utils.py:805] HF_HUB_OFFLINE is True, replace model_id [Qwen/Qwen2.5-7B-Instruct] to model_path [/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28]
+(APIServer pid=3230910) WARNING 11-05 08:55:05 [envs.py:2128] Unknown vLLM environment variable detected: VLLM_USE_V1
+(APIServer pid=3230910) INFO 11-05 08:55:05 [model.py:571] Enabling cumem allocator because sleep mode requires it.
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967] Error saving model info cache.
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967] Traceback (most recent call last):
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/model_executor/models/registry.py", line 964, in _save_modelinfo_to_cache
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]     with atomic_writer(modelinfo_path, encoding="utf-8") as f:
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]          ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]   File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]     return next(self.gen)
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/model_executor/model_loader/weight_utils.py", line 123, in atomic_writer
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]     temp_fd, temp_path = tempfile.mkstemp(dir=temp_dir)
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]                          ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]   File "/usr/lib/python3.14/tempfile.py", line 354, in mkstemp
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]     return _mkstemp_inner(dir, prefix, suffix, flags, output_type)
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]   File "/usr/lib/python3.14/tempfile.py", line 255, in _mkstemp_inner
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967]     fd = _os.open(file, flags, 0o600)
+(APIServer pid=3230910) ERROR 11-05 08:55:14 [registry.py:967] PermissionError: [Errno 13] Permission denied: '/work/mikume/amd-r9700/vllm-cache/modelinfos/tmpq7hs2d6k'
+(APIServer pid=3230910) INFO 11-05 08:55:14 [model.py:645] Resolved architecture: Qwen2ForCausalLM
+(APIServer pid=3230910) INFO 11-05 08:55:14 [model.py:1883] Using max model len 2048
+(APIServer pid=3230910) WARNING 11-05 08:55:14 [vllm.py:1194] Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none
+(APIServer pid=3230910) WARNING 11-05 08:55:14 [vllm.py:1247] Inductor compilation was disabled by user settings, optimizations settings that are only active during inductor compilation will be ignored.
+(APIServer pid=3230910) INFO 11-05 08:55:14 [kernel.py:306] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'])
+(APIServer pid=3230910) INFO 11-05 08:55:14 [vllm.py:1426] Cudagraph is disabled under eager mode
+(APIServer pid=3230910) INFO 11-05 08:55:14 [compilation.py:329] Enabled custom fusions: norm_quant, act_quant
+[kvcached][INFO][2026-11-05 08:55:19][patch_base.py:98] Applying 16 patches for vllm
+WARNING 11-05 08:55:21 [nixl_utils.py:62] NIXL is not available
+WARNING 11-05 08:55:21 [nixl_utils.py:64] NIXL agent config is not available
+[kvcached][INFO][2026-11-05 08:55:22][nixl_compat.py:155] Patched NixlConnector for kvcached PD disagg compatibility
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][version_utils.py:199] Detected vllm version: 0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826
+[kvcached][INFO][2026-11-05 08:55:22][patch_base.py:178] Successfully patched vllm: nixl_connector_compat, elastic_block_pool, engine_core, mp_client, core_engine_proc_manager, gpu_model_runner, gpu_worker, hybrid_block_size_align, kv_cache_coordinator, allocate_slots, triton_attention_scales
+(EngineCore pid=3232986) [kvcached][INFO][2026-11-05 08:55:23][interfaces.py:112] kvcached async scheduler enabled
+(EngineCore pid=3232986) INFO 11-05 08:55:23 [core.py:121] Initializing a V1 LLM engine (v0.27.1.dev5+rocm10.0.0.gf46a9dfe2.d20260826) with config: model='/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28', speculative_config=None, tokenizer='/work/ray/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=True, quantization=None, quantization_config=None, enforce_eager=True, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=large-1, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['+sparse_attn_indexer', 'all'], 'ir_enable_torch_wrap': False, 'splitting_ops': [], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'compile_sizes': [], 'compile_ranges_endpoints': [2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.NONE: 0>, 'cudagraph_num_of_warmups': 0, 'cudagraph_capture_sizes': [], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 0, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native']), enable_flashinfer_autotune=True, enable_cutedsl_warmup=True, enable_jit_warmup=True, enable_bf16x3_router_gemm=False, moe_backend='auto', linear_backend='auto')
+(EngineCore pid=3232986) INFO 11-05 08:55:23 [parallel_state.py:1640] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://192.168.109.4:54073 backend=nccl
+(EngineCore pid=3232986) INFO 11-05 08:55:23 [parallel_state.py:1977] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] EngineCore failed to start.
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] Traceback (most recent call last):
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     super().__init__(
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~~~~~~~~~~~~~^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         vllm_config,
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ...<3 lines>...
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         internal_dp_balancing,
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     )
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 1242, in _patched_engine_init
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     result = original_init(self, vllm_config, *args, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 132, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self.model_executor = executor_class(vllm_config)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]                           ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/executor/abstract.py", line 109, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self._init_executor()
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/executor/uniproc_executor.py", line 63, in _init_executor
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self.driver_worker.init_device()
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/worker_base.py", line 331, in init_device
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self.worker.init_device()  # type: ignore
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/gpu_worker.py", line 423, in init_device
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self.model_runner = GPUModelRunnerV1(self.vllm_config, self.device)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 2059, in _patched_mr_init
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     original_init(self, *args, **kwargs)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/gpu_model_runner.py", line 716, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     logitsprocs=build_logitsprocs(
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]                 ~~~~~~~~~~~~~~~~~^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         self.vllm_config,
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ...<3 lines>...
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         custom_logitsprocs,
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ),
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/__init__.py", line 213, in build_logitsprocs
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     return LogitsProcessors(
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ctor(vllm_config, device, is_pin_memory)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ...<2 lines>...
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         )
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     )
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/state.py", line 155, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     for logitproc in logitsprocs:
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]                      ^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/__init__.py", line 214, in <genexpr>
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ctor(vllm_config, device, is_pin_memory)
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/builtin.py", line 179, in __init__
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     self.neg_inf_tensor = torch.tensor(
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]                           ~~~~~~~~~~~~^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         -float("inf"), dtype=torch.float32, device=self.device
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     )
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349]     ^
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] torch.AcceleratorError: CUDA error: invalid argument
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] Search for `hipErrorInvalidValue' in https://rocm.docs.amd.com/projects/HIP/en/latest/index.html for more information.
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] For debugging consider passing AMD_SERIALIZE_KERNEL=3
+(EngineCore pid=3232986) ERROR 11-05 08:55:23 [core.py:1349] Device-side assertion tracking was not enabled by user.
+(EngineCore pid=3232986) Process EngineCore:
+(EngineCore pid=3232986) Traceback (most recent call last):
+(EngineCore pid=3232986)   File "/usr/lib/python3.14/multiprocessing/process.py", line 320, in _bootstrap
+(EngineCore pid=3232986)     self.run()
+(EngineCore pid=3232986)     ~~~~~~~~^^
+(EngineCore pid=3232986)   File "/usr/lib/python3.14/multiprocessing/process.py", line 108, in run
+(EngineCore pid=3232986)     self._target(*self._args, **self._kwargs)
+(EngineCore pid=3232986)     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1353, in run_engine_core
+(EngineCore pid=3232986)     raise e
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=3232986)     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986)     return func(*args, **kwargs)
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=3232986)     super().__init__(
+(EngineCore pid=3232986)     ~~~~~~~~~~~~~~~~^
+(EngineCore pid=3232986)         vllm_config,
+(EngineCore pid=3232986)         ^^^^^^^^^^^^
+(EngineCore pid=3232986)     ...<3 lines>...
+(EngineCore pid=3232986)         internal_dp_balancing,
+(EngineCore pid=3232986)         ^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)     )
+(EngineCore pid=3232986)     ^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 1242, in _patched_engine_init
+(EngineCore pid=3232986)     result = original_init(self, vllm_config, *args, **kwargs)
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 132, in __init__
+(EngineCore pid=3232986)     self.model_executor = executor_class(vllm_config)
+(EngineCore pid=3232986)                           ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986)     return func(*args, **kwargs)
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/executor/abstract.py", line 109, in __init__
+(EngineCore pid=3232986)     self._init_executor()
+(EngineCore pid=3232986)     ~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/executor/uniproc_executor.py", line 63, in _init_executor
+(EngineCore pid=3232986)     self.driver_worker.init_device()
+(EngineCore pid=3232986)     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/worker_base.py", line 331, in init_device
+(EngineCore pid=3232986)     self.worker.init_device()  # type: ignore
+(EngineCore pid=3232986)     ~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=3232986)     return func(*args, **kwargs)
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/gpu_worker.py", line 423, in init_device
+(EngineCore pid=3232986)     self.model_runner = GPUModelRunnerV1(self.vllm_config, self.device)
+(EngineCore pid=3232986)                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 2059, in _patched_mr_init
+(EngineCore pid=3232986)     original_init(self, *args, **kwargs)
+(EngineCore pid=3232986)     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/worker/gpu_model_runner.py", line 716, in __init__
+(EngineCore pid=3232986)     logitsprocs=build_logitsprocs(
+(EngineCore pid=3232986)                 ~~~~~~~~~~~~~~~~~^
+(EngineCore pid=3232986)         self.vllm_config,
+(EngineCore pid=3232986)         ^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)     ...<3 lines>...
+(EngineCore pid=3232986)         custom_logitsprocs,
+(EngineCore pid=3232986)         ^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)     ),
+(EngineCore pid=3232986)     ^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/__init__.py", line 213, in build_logitsprocs
+(EngineCore pid=3232986)     return LogitsProcessors(
+(EngineCore pid=3232986)         ctor(vllm_config, device, is_pin_memory)
+(EngineCore pid=3232986)     ...<2 lines>...
+(EngineCore pid=3232986)         )
+(EngineCore pid=3232986)     )
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/state.py", line 155, in __init__
+(EngineCore pid=3232986)     for logitproc in logitsprocs:
+(EngineCore pid=3232986)                      ^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/__init__.py", line 214, in <genexpr>
+(EngineCore pid=3232986)     ctor(vllm_config, device, is_pin_memory)
+(EngineCore pid=3232986)     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/sample/logits_processor/builtin.py", line 179, in __init__
+(EngineCore pid=3232986)     self.neg_inf_tensor = torch.tensor(
+(EngineCore pid=3232986)                           ~~~~~~~~~~~~^
+(EngineCore pid=3232986)         -float("inf"), dtype=torch.float32, device=self.device
+(EngineCore pid=3232986)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=3232986)     )
+(EngineCore pid=3232986)     ^
+(EngineCore pid=3232986) torch.AcceleratorError: CUDA error: invalid argument
+(EngineCore pid=3232986) Search for `hipErrorInvalidValue' in https://rocm.docs.amd.com/projects/HIP/en/latest/index.html for more information.
+(EngineCore pid=3232986) CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+(EngineCore pid=3232986) For debugging consider passing AMD_SERIALIZE_KERNEL=3
+(EngineCore pid=3232986) Device-side assertion tracking was not enabled by user.
+[rank0]:[W1105 08:55:24.154927217 ProcessGroupNCCL.cpp:1647] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+(APIServer pid=3230910) Traceback (most recent call last):
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/bin/vllm", line 10, in <module>
+(APIServer pid=3230910)     sys.exit(main())
+(APIServer pid=3230910)              ~~~~^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/main.py", line 97, in main
+(APIServer pid=3230910)     args.dispatch_function(args)
+(APIServer pid=3230910)     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/serve.py", line 152, in cmd
+(APIServer pid=3230910)     uvloop.run(run_server(args))
+(APIServer pid=3230910)     ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/uvloop/__init__.py", line 96, in run
+(APIServer pid=3230910)     return __asyncio.run(
+(APIServer pid=3230910)            ~~~~~~~~~~~~~^
+(APIServer pid=3230910)         wrapper(),
+(APIServer pid=3230910)         ^^^^^^^^^^
+(APIServer pid=3230910)     ...<2 lines>...
+(APIServer pid=3230910)         **run_kwargs
+(APIServer pid=3230910)         ^^^^^^^^^^^^
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/usr/lib/python3.14/asyncio/runners.py", line 204, in run
+(APIServer pid=3230910)     return runner.run(main)
+(APIServer pid=3230910)            ~~~~~~~~~~^^^^^^
+(APIServer pid=3230910)   File "/usr/lib/python3.14/asyncio/runners.py", line 127, in run
+(APIServer pid=3230910)     return self._loop.run_until_complete(task)
+(APIServer pid=3230910)            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+(APIServer pid=3230910)   File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/uvloop/__init__.py", line 48, in wrapper
+(APIServer pid=3230910)     return await main
+(APIServer pid=3230910)            ^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/openai/api_server.py", line 764, in run_server
+(APIServer pid=3230910)     await run_server_worker(listen_address, sock, args, **uvicorn_kwargs)
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/openai/api_server.py", line 778, in run_server_worker
+(APIServer pid=3230910)     async with build_async_engine_client(
+(APIServer pid=3230910)                ~~~~~~~~~~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         args,
+(APIServer pid=3230910)         ^^^^^
+(APIServer pid=3230910)         client_config=client_config,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ) as engine_client:
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/usr/lib/python3.14/contextlib.py", line 214, in __aenter__
+(APIServer pid=3230910)     return await anext(self.gen)
+(APIServer pid=3230910)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/openai/api_server.py", line 132, in build_async_engine_client
+(APIServer pid=3230910)     async with build_async_engine_client_from_engine_args(
+(APIServer pid=3230910)                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         engine_args,
+(APIServer pid=3230910)         ^^^^^^^^^^^^
+(APIServer pid=3230910)         usage_context=usage_context,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)         client_config=client_config,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ) as engine:
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/usr/lib/python3.14/contextlib.py", line 214, in __aenter__
+(APIServer pid=3230910)     return await anext(self.gen)
+(APIServer pid=3230910)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/entrypoints/openai/api_server.py", line 168, in build_async_engine_client_from_engine_args
+(APIServer pid=3230910)     async_llm = AsyncLLM.from_vllm_config(
+(APIServer pid=3230910)         vllm_config=vllm_config,
+(APIServer pid=3230910)     ...<6 lines>...
+(APIServer pid=3230910)         client_index=client_index,
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/async_llm.py", line 220, in from_vllm_config
+(APIServer pid=3230910)     return cls(
+(APIServer pid=3230910)         vllm_config=vllm_config,
+(APIServer pid=3230910)     ...<9 lines>...
+(APIServer pid=3230910)         client_index=client_index,
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/async_llm.py", line 149, in __init__
+(APIServer pid=3230910)     self.engine_core = EngineCoreClient.make_async_mp_client(
+(APIServer pid=3230910)                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         vllm_config=vllm_config,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ...<4 lines>...
+(APIServer pid=3230910)         client_index=client_index,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(APIServer pid=3230910)     return func(*args, **kwargs)
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core_client.py", line 139, in make_async_mp_client
+(APIServer pid=3230910)     return AsyncMPClient(*client_args)
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(APIServer pid=3230910)     return func(*args, **kwargs)
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core_client.py", line 987, in __init__
+(APIServer pid=3230910)     super().__init__(
+(APIServer pid=3230910)     ~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         asyncio_mode=True,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ...<3 lines>...
+(APIServer pid=3230910)         client_addresses=client_addresses,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 1554, in _patched_client_init
+(APIServer pid=3230910)     original_init(self, *args, **kwargs)
+(APIServer pid=3230910)     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/core_client.py", line 609, in __init__
+(APIServer pid=3230910)     with launch_core_engines(
+(APIServer pid=3230910)          ~~~~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         vllm_config, executor_class, log_stats, addresses
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ) as (engine_manager, coordinator, addresses, tensor_queue):
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/usr/lib/python3.14/contextlib.py", line 148, in __exit__
+(APIServer pid=3230910)     next(self.gen)
+(APIServer pid=3230910)     ~~~~^^^^^^^^^^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/utils.py", line 1194, in launch_core_engines
+(APIServer pid=3230910)     wait_for_engine_startup(
+(APIServer pid=3230910)     ~~~~~~~~~~~~~~~~~~~~~~~^
+(APIServer pid=3230910)         handshake_socket,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     ...<6 lines>...
+(APIServer pid=3230910)         coordinator.proc if coordinator else None,
+(APIServer pid=3230910)         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=3230910)     )
+(APIServer pid=3230910)     ^
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/kvcached/integration/vllm/patches.py", line 1697, in _patched_wait
+(APIServer pid=3230910)     result = original_wait(*args, **kwargs)
+(APIServer pid=3230910)   File "/work/mikume/amd-r9700/venv/lib/python3.14/site-packages/vllm/v1/engine/utils.py", line 1253, in wait_for_engine_startup
+(APIServer pid=3230910)     raise RuntimeError(
+(APIServer pid=3230910)     ...<3 lines>...
+(APIServer pid=3230910)     )
+(APIServer pid=3230910) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
