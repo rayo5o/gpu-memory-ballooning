@@ -1,0 +1,18 @@
+# amd-oversub 的固定切分（fixed，對照組）。做法同 #100：固定切分不能休眠，
+# 一張卡只放 1 個 7B（0.6）+ 1 個 3B（0.3），選這張卡上請求比較多的那兩個。
+# 沒放上卡的 8 個模型收到的請求直接算失敗。
+# vLLM 0.27 在這張卡上會先留 3.16 GiB 給 CUDA graph。7B 權重 14.25 GiB，
+# 0.6 的預算不夠，KV 變成 -0.65 GiB（job 1830）。四種做法都關 graph。
+# run.sbatch 會把 gpu 0 到 3 換成 Slurm 分到的四張卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.6, extra_args: ["--enforce-eager"]}
+  - {name: small-7, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.3, extra_args: ["--enforce-eager"]}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.6, extra_args: ["--enforce-eager"]}
+  - {name: small-6, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.3, extra_args: ["--enforce-eager"]}
+  - {name: large-2, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, gpu_memory_utilization: 0.6, extra_args: ["--enforce-eager"]}
+  - {name: small-5, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, gpu_memory_utilization: 0.3, extra_args: ["--enforce-eager"]}
+  - {name: large-3, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, gpu_memory_utilization: 0.6, extra_args: ["--enforce-eager"]}
+  - {name: small-4, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, gpu_memory_utilization: 0.3, extra_args: ["--enforce-eager"]}
