@@ -331,6 +331,54 @@ def plot_main_oversub(result_dir: Path, out_dir: Path) -> list[Path]:
                      notes=("三種動態做法的線幾乎重疊", "固定切分只算放上卡的請求，\n沒放上卡的直接失敗、沒有 TTFT"))
 
 
+def plot_oversub_vs_5090(amd_modes: dict, nvidia_modes: dict, out_dir: Path) -> Path:
+    """R9700 與最新一份 5090 超賣，都畫成相對固定切分的差距。只比方向。"""
+    fig, ax = plt.subplots(figsize=(8, 4.6))
+    speeds = sorted({s for modes in (amd_modes, nvidia_modes) for by_speed in modes.values() for s in by_speed})
+    for ls, modes in (("-", nvidia_modes), ("--", amd_modes)):
+        gaps = data.gap_vs_fixed(modes)
+        for mode in ("naive", "paper", "author"):
+            if mode not in gaps:
+                continue
+            color, marker, label = MAIN_MODES[mode]
+            xs, means, lows, highs = [], [], [], []
+            for s in speeds:
+                if s not in gaps[mode]:
+                    continue
+                g = gaps[mode][s]
+                xs.append(s)
+                means.append(g["mean"])
+                lows.append(max(g["mean"] - g["low"], 0))
+                highs.append(max(g["high"] - g["mean"], 0))
+            ax.errorbar(xs, means, yerr=[lows, highs], color=color, marker=marker, ms=6, lw=2, ls=ls,
+                        capsize=3, label=label if ls == "-" else None)
+    ax.axhline(0, color=TEXT_MUTED, lw=1)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(speeds, [str(s) for s in speeds])
+    ax.set_xlabel("流量播放速度（倍）")
+    ax.set_ylabel("比固定切分高幾個百分點")
+    ax.set_title("超賣時動態做法相對固定切分：只比方向", loc="left", fontsize=11)
+    ax.legend(fontsize=9, loc="lower left")
+    ax.text(0.98, 0.98,
+            "實線 RTX 5090（2 張卡、8 個模型）\n虛線 R9700（4 張卡、16 個模型）\n直線範圍是 3 輪的最小到最大\n0 代表跟固定切分一樣",
+            transform=ax.transAxes, ha="right", va="top", fontsize=8, color=TEXT_MUTED)
+    return save(fig, out_dir / "oversub_vs_5090.png")
+
+
+def plot_amd_oversub(result_dir: Path, out_dir: Path) -> list[Path]:
+    """4 張 R9700 的超賣結果，加上跟最新一份 5090 main-oversub 的方向對照。"""
+    modes = data.load_replay_results(result_dir)
+    made = plot_main(modes, out_dir, attainment_min=0,
+                     title="4 張 R9700 超賣：每張卡 2 個 7B + 2 個 3B，權重超過卡的記憶體",
+                     notes=("1、2、8 倍速三種動態做法幾乎重疊",
+                            "固定切分沒放上卡的請求直接失敗、沒有 TTFT"),
+                     notes_y=(0.35, 0.28))
+    nvidia_dirs = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "main-oversub")
+    if nvidia_dirs:
+        made.append(plot_oversub_vs_5090(modes, data.load_replay_results(nvidia_dirs[-1]), out_dir))
+    return made
+
+
 def plot_main_maxawake(result_dir: Path, out_dir: Path) -> list[Path]:
     """讓位加上時間上限（#112），跟最新一份 main-oversub（#100）畫在同一張。
     顏色是做法、線型是上限：實線沒有上限（#100）、虛線 N = 20 秒、點線 N = 5 秒。"""
@@ -369,6 +417,7 @@ PLOTTERS = {
     "main-baseline": plot_main_baseline,
     "main-router": plot_main_router,
     "main-oversub": plot_main_oversub,
+    "amd-oversub": plot_amd_oversub,
     "main-maxawake": plot_main_maxawake,
     "switch-cost": plot_switch_cost,
 }

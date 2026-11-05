@@ -134,3 +134,23 @@ def load_replay_results(result_dir: Path) -> dict[str, dict[int, list[dict]]]:
                 "ttft_p95_s": float(r["ttft_p95_s"]) if r["ttft_p95_s"] else None,
             })
     return modes
+
+
+def gap_vs_fixed(modes: dict[str, dict[int, list[dict]]]) -> dict[str, dict[int, dict]]:
+    """每種做法相對固定切分的 2 秒達標比例差距，單位是百分點。
+
+    回傳 {做法: {倍速: {"mean", "low", "high"}}}。low、high 是各輪差距的最小、最大。
+    基準是該倍速固定切分各輪的平均。固定切分自己不列入。兩邊請求數不同時，
+    比的是這個差距的方向，不是百分比本身。
+    """
+    out: dict[str, dict[int, dict]] = {}
+    for mode, speeds in modes.items():
+        if mode == "fixed":
+            continue
+        out[mode] = {}
+        for speed, rows in speeds.items():
+            base_rows = modes["fixed"][speed]
+            base = sum(r["attainment"] for r in base_rows) / len(base_rows)
+            gaps = [(r["attainment"] - base) * 100 for r in rows]
+            out[mode][speed] = {"mean": sum(gaps) / len(gaps), "low": min(gaps), "high": max(gaps)}
+    return out

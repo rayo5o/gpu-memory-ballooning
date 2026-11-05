@@ -125,3 +125,16 @@ def test_load_replay_results(tmp_path):
     assert [r["attainment"] for r in modes["fixed"][16]] == [0.901, 1.0]
     # 沒有成功請求時 p95 是空的，讀成 None 不是 0
     assert modes["kvcached"][2][0]["ttft_p95_s"] is None
+
+
+def test_gap_vs_fixed():
+    modes = {
+        "fixed": {1: [{"attainment": 0.60}, {"attainment": 0.62}]},
+        "naive": {1: [{"attainment": 0.70}, {"attainment": 0.80}]},
+    }
+    gap = data.gap_vs_fixed(modes)
+    # 固定切分平均 0.61，兩輪差距是 9 與 19 個百分點
+    assert gap["naive"][1]["mean"] == pytest.approx(14)
+    assert gap["naive"][1]["low"] == pytest.approx(9)
+    assert gap["naive"][1]["high"] == pytest.approx(19)
+    assert "fixed" not in gap

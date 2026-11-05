@@ -30,6 +30,8 @@ python3 plots/make_all.py
 | main-baseline | `main_attainment.png` | 主實驗：各做法在不同播放速度下的 TTFT 達標比例與最慢 5% 的 TTFT |
 | main-router | `main_attainment.png` | 主實驗四種做法合在一張（加上最新一份 main-baseline） |
 | main-oversub | `main_attainment.png` | 超賣主實驗：固定切分、單純隨用隨借、兩種排程在 1 到 8 倍速的達標比例與 p95 |
+| amd-oversub | `main_attainment.png` | 4 張 R9700 的超賣：四種做法在 1 到 8 倍速的達標比例與 p95 |
+| amd-oversub | `oversub_vs_5090.png` | R9700 與 5090 相對固定切分的差距並排，只比方向 |
 | main-maxawake | `main_attainment.png` | 讓位加上時間上限（N = 5、20 秒）跟 main-oversub 的四種做法畫在同一張 |
 | switch-cost | `switch_time.png` | 模型換到另一張卡的六種做法各要幾秒，和原地喚醒、冷啟動畫在一起 |
 | switch-cost | `backup_memory.png` | 新卡上的備份睡著時佔多少主記憶體和卡上記憶體 |
