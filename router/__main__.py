@@ -5,6 +5,7 @@
 router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指向 router），把它交給重播程式的 --endpoints。
 超賣實驗（#100）再加 --usable-gib、--overhead-gib：喚醒前先看記憶體放不放得下，放不下就讓位，見 policies.py。
 再加 --max-awake-s（#112）：連續醒著超過這麼多秒、同卡有模型在等，就換人。
+--policy heat --heat-threshold T（#150）：睡著的模型熱度超過醒著的 (1 + T) 倍就換人，見 router/README.md。
 endpoints.json 裡標了 asleep 的模型（launch.py 的 sleep_after_start），router 一開始就當它在睡。
 endpoints.json 裡有 backup_of 的是另一張卡上的備份（#114），只有 --policy paper 會用它搬卡；--migration-threshold 見 README。
 --reject-after-s：請求在 router 等超過這麼多秒還沒送進 vLLM，就回 503（太忙）。
@@ -57,7 +58,9 @@ def load_specs(endpoints: dict) -> tuple[list[ModelSpec], dict[str, str], dict[s
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--endpoints", type=Path, required=True)
-    ap.add_argument("--policy", choices=["naive", "paper", "author"], required=True)
+    ap.add_argument("--policy", choices=["naive", "heat", "paper", "author"], required=True)
+    ap.add_argument("--heat-threshold", type=float,
+                    help="heat 用（#150）：睡著的模型熱度要比醒著的高出幾成才換人，0.2 表示高出 20%%")
     ap.add_argument("--ttft-slo-s", type=float, default=2)
     ap.add_argument("--usable-gib", type=float, help="超賣用：每張卡給醒著的模型用多少 GiB（權重 + 固定開銷的加總上限）")
     ap.add_argument("--overhead-gib", type=float, default=1.0, help="超賣用：每個醒著的模型在權重以外固定佔多少 GiB")
@@ -77,7 +80,8 @@ def main() -> None:
     memory = None
     if args.usable_gib is not None:
         memory = MemoryBudget(int(args.usable_gib * GiB), int(args.overhead_gib * GiB), args.max_awake_s)
-    policy = make_policy(args.policy, specs, args.ttft_slo_s, memory, migration_threshold=args.migration_threshold)
+    policy = make_policy(args.policy, specs, args.ttft_slo_s, memory, migration_threshold=args.migration_threshold,
+                         heat_threshold=args.heat_threshold)
     for m in endpoints["models"]:
         if not m.get("backup_of"):
             policy.awake[m["name"]] = not m.get("asleep", False)

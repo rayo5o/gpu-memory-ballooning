@@ -4,6 +4,8 @@
 差別在「先送哪些請求」和「什麼時候讓模型休眠」：
 
 naive   不排程：請求先到先送，不主動讓模型休眠（超賣實驗的「單純隨用隨借」，#100）。
+heat    naive 加上照熱度讓位（#150）：超賣時睡著的模型最近 30 秒的 token 流量比同卡醒著的高出門檻以上，
+        醒著的那個手上有請求也要讓位，見 HeatPolicy。
 paper  照論文 §6.1–6.2，用 scheduler/：
         每張卡用 Moore–Hodgson 挑出能在 TTFT 期限內完成的請求先送；已經超過期限的請求照樣送出（算未達標，不丟）。
         每隔 placement_period_s 用最近的 token 流量跑一次 Algorithm 1，放不下的模型休眠。
@@ -158,14 +160,14 @@ class Policy:
 
     def _make_room(self, name: str, extra: set[str], keep: set[str] = frozenset()) -> list[str] | None:
         """要喚醒 name 得讓哪些同卡模型休眠；讓了還放不下就回傳 None。
-        先讓閒置最久的，不夠再讓 extra 裡手上還有請求的模型，醒最久的先讓。keep 裡的模型不讓。"""
+        先讓閒置最久的，不夠再讓 extra 裡手上還有請求的模型，照 _preempt_order 先後讓。keep 裡的模型不讓。"""
         gpu = self.specs[name].gpu
         on_gpu = [o for o in self.specs if self.specs[o].gpu == gpu and self.awake[o]]
         free = self.memory.usable_bytes - sum(self._footprint(o) for o in on_gpu)
         need = self._footprint(name)
         movable = [o for o in on_gpu if o not in keep]
         idle = sorted((o for o in movable if not self._busy(o)), key=lambda o: (self.last_arrival[o], o))
-        busy = sorted((o for o in movable if o in extra and self._busy(o)), key=lambda o: (self.awake_since[o], o))
+        busy = sorted((o for o in movable if o in extra and self._busy(o)), key=self._preempt_order)
         evict = []
         for o in idle + busy:
             if free >= need:
@@ -174,46 +176,62 @@ class Policy:
             free += self._footprint(o)
         return evict if free >= need else None
 
-    def _expired_to_hold(self, now_s: float) -> set[str]:
-        """每張卡最早在等的模型，若要「連續醒著超過 max_awake_s」的模型讓位才放得下，就暫停送那些模型的請求。
-        只看最早在等的那一個，後面的照順序等，不插隊。"""
-        if self.memory is None or self.memory.max_awake_s is None:
+    def _wake_order(self, now_s: float) -> list[str]:
+        """等著喚醒的模型照什麼順序處理：先等先喚醒。"""
+        return sorted(self.want_wake, key=lambda n: (self.want_wake[n], n))
+
+    def _preemptible(self, name: str, now_s: float) -> set[str]:
+        """為了喚醒 name，哪些醒著的模型手上還有請求也可以換下：連續醒著超過 max_awake_s 的（#112）。"""
+        if self.memory.max_awake_s is None:
             return set()
-        expired = {o for o in self.specs if self.awake[o] and now_s - self.awake_since[o] >= self.memory.max_awake_s}
+        return {o for o in self.specs if self.awake[o] and now_s - self.awake_since[o] >= self.memory.max_awake_s}
+
+    def _preempt_order(self, name: str):
+        """手上有請求的模型要換下時誰先：醒最久的先。"""
+        return self.awake_since[name], name
+
+    def _preempt_note(self, name: str, preempted: list[str], now_s: float) -> dict:
+        return {"expired": preempted}
+
+    def _expired_to_hold(self, now_s: float) -> set[str]:
+        """每張卡排第一個在等的模型，若要 _preemptible 的模型讓位才放得下，就暫停送那些模型的請求。
+        只看排第一的那一個，後面的照順序等，不插隊。"""
+        if self.memory is None:
+            return set()
         held, seen = set(), set()
-        for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
+        for name in self._wake_order(now_s):
             gpu = self.specs[name].gpu
             if gpu in seen:
                 continue
             seen.add(gpu)
-            evict = self._make_room(name, expired) or []
+            evict = self._make_room(name, self._preemptible(name, now_s)) or []
             held.update(o for o in evict if self._busy(o))
         return held
 
     def _wake_with_room(self, d: Decision, now_s: float) -> None:
-        """先等先喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。
+        """照 _wake_order 喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。
         暫停中的模型手上送出的請求都做完了，也可以讓位。"""
-        for name in sorted(self.want_wake, key=lambda n: (self.want_wake[n], n)):
+        for name in self._wake_order(now_s):
             drained = {o for o in self.held if self.active[o] == 0}
             # 這輪剛決定喚醒的不讓：router 先休眠再喚醒，同一個模型兩邊都有會變成醒著卻沒算進預算
             evict = self._make_room(name, drained, keep=set(d.wake))
             if evict is None:
                 continue
-            expired = []
+            preempted = []
             for o in evict:
                 self.awake[o] = False
                 d.sleep.append(o)
-                if self._busy(o):  # 時間到被換下、還有沒送的請求：排到隊伍最後，等下次輪到再醒
+                if self._busy(o):  # 暫停後換下、還有沒送的請求：排到隊伍最後，等下次輪到再醒
                     self.want_wake.setdefault(o, now_s)
-                    expired.append(o)
+                    preempted.append(o)
             self.awake[name] = True
             self.awake_since[name] = now_s
             del self.want_wake[name]
             d.wake.append(name)
             if evict:
                 note = {"event": "make_room", "wake": name, "evict": evict}
-                if expired:
-                    note["expired"] = expired
+                if preempted:
+                    note.update(self._preempt_note(name, preempted, now_s))
                 d.notes.append(note)
 
 
@@ -242,6 +260,52 @@ class NaivePolicy(Policy):
             d.dispatch.append(request_id)
         self.queue = held
         return d
+
+
+class HeatPolicy(NaivePolicy):
+    """照熱度決定誰醒著（#150）：送出、讓閒置模型讓位都跟 naive 一樣，另外：
+    熱度是每個模型最近 rate_window_s 秒到達的 token 數（prompt + 輸出上限）除以秒數，跟 paper 跑 Algorithm 1 用的相同，
+    只算已經到達的請求。睡著的模型熱度超過同卡某個醒著模型的 (1 + threshold) 倍，醒著的那個手上有請求也可以換下：
+    先暫停、手上送出的請求做完再休眠，跟 #112 的時間上限走同一套流程。等著喚醒的模型照熱度高的先，換下時冷的先。"""
+
+    def __init__(self, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget, *, threshold: float,
+                 rate_window_s: float = 30):
+        super().__init__(specs, ttft_slo_s, memory)
+        self.threshold = threshold
+        self.rate_window_s = rate_window_s
+        self.token_log: deque[tuple[float, str, int]] = deque()  # (時間, 模型, prompt + 輸出上限)
+        self.heat: dict[str, float] = {s.name: 0.0 for s in specs}
+
+    def _enqueue(self, item: Pending) -> None:
+        super()._enqueue(item)
+        self.token_log.append((item.arrival_s, item.model, item.prompt_tokens + item.max_tokens))
+
+    def heat_at(self, now_s: float) -> dict[str, float]:
+        """now_s 往前 rate_window_s 秒內到達的 token 數 ÷ 秒數。比 now_s 晚到的不算。"""
+        while self.token_log and self.token_log[0][0] <= now_s - self.rate_window_s:
+            self.token_log.popleft()
+        tokens = {name: 0 for name in self.specs}
+        for t, model, n in self.token_log:
+            if t <= now_s:
+                tokens[model] += n
+        return {name: n / self.rate_window_s for name, n in tokens.items()}
+
+    def decide(self, now_s: float) -> Decision:
+        self.heat = self.heat_at(now_s)
+        return super().decide(now_s)
+
+    def _wake_order(self, now_s: float) -> list[str]:
+        return sorted(self.want_wake, key=lambda n: (-self.heat[n], self.want_wake[n], n))
+
+    def _preemptible(self, name: str, now_s: float) -> set[str]:
+        return {o for o in self.specs
+                if self.awake[o] and self.heat[name] > self.heat[o] * (1 + self.threshold)}
+
+    def _preempt_order(self, name: str):
+        return self.heat[name], self.awake_since[name], name
+
+    def _preempt_note(self, name: str, preempted: list[str], now_s: float) -> dict:
+        return {"preempted": preempted, "heat": {o: round(self.heat[o], 1) for o in (name, *preempted)}}
 
 
 class PaperPolicy(Policy):
@@ -393,15 +457,22 @@ class AuthorPolicy(Policy):
 
 
 def make_policy(name: str, specs: list[ModelSpec], ttft_slo_s: float, memory: MemoryBudget | None = None, *,
-                migration_threshold: float = 0) -> Policy:
+                migration_threshold: float = 0, heat_threshold: float | None = None) -> Policy:
     if name != "paper" and any(s.backup_gpu is not None for s in specs):
         raise ValueError(f"只有 paper 會搬卡，{name} 不要給備份")
+    if (name == "heat") != (heat_threshold is not None):
+        raise ValueError("--heat-threshold 只給 heat 用，而且 heat 一定要給")
     if name == "naive":
         return NaivePolicy(specs, ttft_slo_s, memory)
+    if name == "heat":
+        # 沒有記憶體預算時請求一到就喚醒，不會有人讓位；跟時間上限一起用會分不出是誰的效果
+        if memory is None or memory.max_awake_s is not None:
+            raise ValueError("heat 要給 --usable-gib，不能跟 --max-awake-s 一起用")
+        return HeatPolicy(specs, ttft_slo_s, memory, threshold=heat_threshold)
     if name == "author":
         return AuthorPolicy(specs, ttft_slo_s, memory)
     if name == "paper":
         # 每張 RTX 5090 32 GiB，留 4 GiB 給 CUDA context、CUDA graph 與工作暫存；TPOT 目標見 README
         return PaperPolicy(specs, ttft_slo_s, gpu_capacity_bytes=32 * GiB, gpu_reserve_bytes=4 * GiB,
                            tpot_slo_s=0.1, memory=memory, migration_threshold=migration_threshold)
-    raise ValueError(f"不認得的排程做法：{name}（可用 naive、paper、author）")
+    raise ValueError(f"不認得的排程做法：{name}（可用 naive、heat、paper、author）")

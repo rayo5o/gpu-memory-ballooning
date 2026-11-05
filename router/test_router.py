@@ -8,8 +8,8 @@ import pytest
 from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from router.policies import (AuthorPolicy, MemoryBudget, ModelSpec, NaivePolicy, PaperPolicy, Pending,  # noqa: E402
-                             make_policy)
+from router.policies import (AuthorPolicy, HeatPolicy, MemoryBudget, ModelSpec, NaivePolicy,  # noqa: E402
+                             PaperPolicy, Pending, make_policy)
 from router.server import Router  # noqa: E402
 
 GiB = 1024 ** 3
@@ -246,6 +246,95 @@ def test_max_awake_only_holds_models_whose_leave_makes_room():
     assert n.held == set()
     n.decide(14.5)
     assert n.held == {"s1", "s2"}
+
+
+# 照熱度讓位（#150）：a、b 在 t=1、2 醒來，各一個請求還在跑；c 在 t=3 一次來 count 個請求。每個請求 20 個 token
+def hot_c(threshold: float, count: int) -> HeatPolicy:
+    h = asleep(HeatPolicy(OVER, 2, BUDGET, threshold=threshold))
+    h.arrive(Pending("a1", "a", 1, 10, 10))
+    h.decide(1)
+    h.arrive(Pending("b1", "b", 2, 10, 10))
+    h.decide(2)
+    for i in range(count):
+        h.arrive(Pending(f"c{i}", "c", 3, 10, 10))
+    return h
+
+
+def test_heat_holds_colder_model_then_swaps_after_drain_without_losing_requests():
+    h = hot_c(0.2, 3)
+    d = h.decide(3)
+    # c 熱度 2.0 > a、b 的 0.67 × 1.2：一樣冷的 a、b 裡先換醒得早的 a，b 照常送
+    assert h.heat == {"a": 20 / 30, "b": 20 / 30, "c": 2.0}
+    assert h.held == {"a"} and d.sleep == [] and d.wake == []
+    # 跟 naive 一樣，c 的請求先交給 router，等 c 醒來才轉給後端
+    assert d.dispatch == ["c0", "c1", "c2"]
+    h.arrive(Pending("a2", "a", 3.5, 10, 10))
+    h.arrive(Pending("b2", "b", 3.5, 10, 10))
+    d = h.decide(3.5)
+    # a 熱度升到 1.33，c 的 2.0 仍超過 1.33 × 1.2：暫停中的 a 不收新請求，a2 留在 router 排隊
+    assert d.dispatch == ["b2"] and "a2" in h.pending
+    h.finished("a", got_first_token=False)  # a1 做完
+    d = h.decide(4)
+    assert d.sleep == ["a"] and d.wake == ["c"]
+    assert d.notes[-1] == {"event": "make_room", "wake": "c", "evict": ["a"], "preempted": ["a"],
+                           "heat": {"c": 2.0, "a": 1.3}}
+    assert h.want_wake == {"a": 4} and "a2" in h.pending
+    # a 睡了就不再暫停，a2 交給 router 等 a 醒來。a 熱度 1.33 沒有比 b 的 1.33 高出 20%，不搶 b
+    d = h.decide(4.1)
+    assert d.dispatch == ["a2"] and h.pending == {} and h.held == set() and d.wake == []
+    # b 手上的請求都做完後讓位給 a
+    for _ in range(2):
+        h.finished("b", got_first_token=False)
+    d = h.decide(5)
+    assert d.sleep == ["b"] and d.wake == ["a"]
+
+
+def test_heat_threshold_must_be_exceeded():
+    # c 熱度 1.33，正好是 a、b 的 0.67 × 2，門檻 100% 要「超過」才換，不暫停
+    h = hot_c(1.0, 2)
+    assert h.decide(3).wake == [] and h.held == set()
+    h = hot_c(0.5, 2)
+    h.decide(3)
+    assert h.held == {"a"}
+
+
+def test_heat_only_counts_past_window():
+    h = HeatPolicy(OVER, 2, BUDGET, threshold=0.2)
+    h.arrive(Pending("r1", "a", 0, 10, 10))
+    h.arrive(Pending("r2", "a", 20, 10, 10))
+    h.arrive(Pending("r3", "a", 40, 10, 10))
+    # 算 t=25 的熱度時 r3 還沒到，不能算進去
+    assert h.heat_at(25)["a"] == 40 / 30
+    # 30 秒前到的 r1 已經不在視窗內
+    assert h.heat_at(30)["a"] == 20 / 30
+    assert h.heat_at(45)["a"] == 40 / 30
+
+
+def test_heat_cools_down_and_stops_preempting():
+    h = hot_c(0.5, 3)
+    h.decide(3)
+    assert h.held == {"a"}
+    # 都沒新請求：t=33 時 c 的請求已經在 30 秒以外，熱度 0，不再搶 a
+    h.decide(33)
+    assert h.heat["c"] == 0 and h.held == set()
+
+
+def test_heat_wakes_hottest_waiter_first():
+    h = asleep(HeatPolicy(OVER, 2, MemoryBudget(usable_bytes=11 * GiB, overhead_bytes=1 * GiB), threshold=0.2))
+    h.arrive(Pending("a1", "a", 1, 10, 10))
+    h.arrive(Pending("b1", "b", 2, 10, 10))
+    h.arrive(Pending("b2", "b", 2, 10, 10))
+    # 只放得下一個：a 先等，但 b 比較熱，先叫醒 b
+    assert h.decide(2).wake == ["b"]
+
+
+def test_make_policy_heat_needs_threshold_and_budget():
+    assert isinstance(make_policy("heat", OVER, 2, BUDGET, heat_threshold=0.2), HeatPolicy)
+    for memory, threshold in ((BUDGET, None), (None, 0.2), (CAPPED, 0.2)):
+        with pytest.raises(ValueError):
+            make_policy("heat", OVER, 2, memory, heat_threshold=threshold)
+    with pytest.raises(ValueError):
+        make_policy("naive", OVER, 2, BUDGET, heat_threshold=0.2)
 
 
 def test_router_wakes_only_after_make_room_sleep_finishes(tmp_path):
