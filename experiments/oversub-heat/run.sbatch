@@ -1,16 +1,20 @@
 #!/bin/bash
 # 照熱度讓位搬到 4 張 RTX 5090（issue #154）：#150 的 --policy heat 用 #114 oversub-migrate 的設定重跑。
 # 16 個模型、每卡 2 個 7B + 2 個 3B（模型設定直接用 experiments/oversub-migrate/models.yaml）、traces/real-8gpu.jsonl、
-# 1、2、4、8 倍速、TTFT 目標 2 秒、同樣的記憶體預算，也一樣開 --reject-after-s 10（等超過 10 秒就回 503）。
-# 門檻 T = 0.2、0.5、1.0，各跑 3 輪；對照組直接用 #114 的 fixed、naive、paper
+# 1、2、4、8 倍速、TTFT 目標 2 秒，也一樣開 --reject-after-s 10（等超過 10 秒就回 503）。
+# 記憶體預算從 #114 的每卡 22 GiB 降到 20 GiB：#156 用 22 GiB 時，門檻 50% 第 1 輪 2 倍速有一張卡在一個 3B 醒著時
+# 喚醒 7B，整張卡用到 31.9 GB 爆記憶體（各模型加總只有 26 GB，另有約 6 GB 不屬於任何模型）。
+# router 把 7B、3B 各算 14.2、5.75 GiB 再各加 0.5，20 GiB 放不下 7B + 3B，同卡同時醒著的只剩一個 7B 或兩個 3B。
+# 預算不同就不能直接比 #114 的動態做法，所以同一個 job 也跑 naive（同樣 20 GiB）當對照組；固定切分不受預算影響，沿用 #114
 # （results/20261104-1515-oversub-migrate-140/ 加補跑的 results/20261105-0903-oversub-migrate-fill-146/）。
-# 結果資料夾命名 heat_t<T 的百分比>-<輪>，例如 heat_t50-2。輸出一律寫到 $RESULT_DIR。
+# 設定：heat_t20、heat_t50、heat_t100（門檻 T = 0.2、0.5、1.0）與 naive，各跑 3 輪。
+# 結果資料夾命名 <設定>-<輪>，例如 heat_t50-2、naive-1。輸出一律寫到 $RESULT_DIR。
 #SBATCH --job-name=vt-oversub-heat
 #SBATCH --partition=nvidia
 #SBATCH --gres=gpu:nvidia:4
 #SBATCH --cpus-per-task=64
 #SBATCH --mem=600G
-#SBATCH --time=06:00:00
+#SBATCH --time=07:30:00
 set -uo pipefail  # 不用 -e：某一輪失敗也要記下來，繼續跑下一輪
 
 RESULT_DIR=${RESULT_DIR:?RESULT_DIR 沒設定，請透過跑實驗 issue 執行}
@@ -19,11 +23,11 @@ source /work/ray/vt-final/venv/bin/activate
 export HF_HOME=/work/ray/hf HF_HUB_OFFLINE=1
 export VLLM_SERVER_DEV_MODE=1  # 打開 /sleep、/wake_up
 
-BASE=experiments/oversub-migrate  # 模型設定、記憶體預算與拒絕秒數的出處，數字的由來見那裡的 run.sbatch
+BASE=experiments/oversub-migrate  # 模型設定與拒絕秒數的出處，數字的由來見那裡的 run.sbatch
 SCALES="1 0.5 0.25 0.125"  # 1、2、4、8 倍速，由輕到重
 TTFT_SLO_S=2
 REJECT_AFTER_S=10
-USABLE_GIB=22
+USABLE_GIB=20
 OVERHEAD_GIB=0.5
 ROUTER_PORT=$((30000 + SLURM_JOB_ID % 1000))
 any_failed=0
@@ -38,9 +42,9 @@ with open(sys.argv[1], encoding='utf-8') as src, open(sys.argv[2], 'w', encoding
 
 IFS=, read -r GPU_0 GPU_1 GPU_2 GPU_3 _ <<< "${CUDA_VISIBLE_DEVICES:-0,1,2,3}"
 
-run_round() {  # $1 門檻的百分比（資料夾名稱用） $2 第幾輪
-  local out="$RESULT_DIR/heat_t$1-$2" where="門檻 $1% 第 $2 輪" launcher router mem scale threshold
-  threshold=$(python3 -c "print($1 / 100)")
+run_round() {  # $1 設定（heat_t<門檻的百分比> 或 naive） $2 第幾輪
+  local out="$RESULT_DIR/$1-$2" where="$1 第 $2 輪" launcher router mem scale policy=(--policy naive)
+  [[ $1 == heat_t* ]] && policy=(--policy heat --heat-threshold "$(python3 -c "print(${1#heat_t} / 100)")")
   mkdir -p "$out"
   # 先換成記號再換成實際的卡，避免 gpu: 0 換成 2 之後又被當成 2 再換一次
   sed -e "s/gpu: \([0-3]\),/gpu: G\1,/" -e "s/gpu: G0,/gpu: $GPU_0,/" -e "s/gpu: G1,/gpu: $GPU_1,/" \
@@ -55,7 +59,7 @@ run_round() {  # $1 門檻的百分比（資料夾名稱用） $2 第幾輪
   done
 
   mkdir -p "$out/router"
-  python3 -m router --endpoints "$out/endpoints.json" --policy heat --heat-threshold "$threshold" \
+  python3 -m router --endpoints "$out/endpoints.json" "${policy[@]}" \
     --ttft-slo-s "$TTFT_SLO_S" --reject-after-s "$REJECT_AFTER_S" \
     --usable-gib "$USABLE_GIB" --overhead-gib "$OVERHEAD_GIB" \
     --port "$ROUTER_PORT" --out-dir "$out/router" > "$out/router.log" 2>&1 &
@@ -92,13 +96,13 @@ run_round() {  # $1 門檻的百分比（資料夾名稱用） $2 第幾輪
   sleep 10
 }
 
-# 每輪換一個順序，避免某個門檻總是排在機器剛開機或跑很久之後
-ORDERS=("20 50 100" "100 20 50" "50 100 20")
-# RUNS 只跑指定的「門檻:第幾輪」（例如 "20:3 50:3"），給補跑中斷的輪次用
+# 每輪換一個順序，避免某種設定總是排在機器剛開機或跑很久之後
+ORDERS=("heat_t20 naive heat_t50 heat_t100" "heat_t100 heat_t20 naive heat_t50" "naive heat_t50 heat_t100 heat_t20")
+# RUNS 只跑指定的「設定:第幾輪」（例如 "heat_t20:3 naive:3"），給補跑中斷的輪次用
 if [ -z "${RUNS:-}" ]; then
   RUNS=""
   for round in 1 2 3; do
-    for t in ${ORDERS[$((round - 1))]}; do RUNS+="$t:$round "; done
+    for mode in ${ORDERS[$((round - 1))]}; do RUNS+="$mode:$round "; done
   done
 fi
 echo $RUNS > "$RESULT_DIR/runs.txt"  # check.py 照這份檢查
