@@ -127,6 +127,22 @@ def test_load_replay_results(tmp_path):
     assert modes["kvcached"][2][0]["ttft_p95_s"] is None
 
 
+def test_load_per_model_averages_rounds(tmp_path):
+    for rnd, att in ((1, 0.2), (2, 0.4)):
+        d = tmp_path / f"heat_t50-{rnd}" / "scale-0.125"
+        d.mkdir(parents=True)
+        (d / "summary.json").write_text(json.dumps({"per_model": {"large-1": {"ttft_slo_attainment": att}}}),
+                                        encoding="utf-8")
+    # 做法名稱裡的底線、數字不能被當成輪次切掉；0.125 是 8 倍速
+    assert data.load_per_model(tmp_path)["heat_t50"][8]["large-1"] == pytest.approx(0.3)
+
+
+def test_request_counts(tmp_path):
+    trace = tmp_path / "trace.jsonl"
+    trace.write_text('{"model": "a"}\n{"model": "b"}\n{"model": "a"}\n\n', encoding="utf-8")
+    assert data.request_counts(trace) == {"a": 2, "b": 1}
+
+
 def test_gap_vs_fixed():
     modes = {
         "fixed": {1: [{"attainment": 0.60}, {"attainment": 0.62}]},

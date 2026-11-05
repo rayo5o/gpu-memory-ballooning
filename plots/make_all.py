@@ -10,6 +10,7 @@
   python3 plots/make_all.py --results results --out plots
 """
 import argparse
+import json
 import logging
 import sys
 from pathlib import Path
@@ -397,6 +398,63 @@ def plot_main_maxawake(result_dir: Path, out_dir: Path) -> list[Path]:
                             "固定切分只算放上卡的請求"), notes_y=(0.86, 0.08))
 
 
+# 照熱度讓位（#150）用第 5 色；門檻用同一個色相的深淺，門檻越高越深
+HEAT = {"heat_t20": ("#c4adf0", "門檻 20%"), "heat_t50": ("#8f63de", "門檻 50%"), "heat_t100": ("#5a2fb0", "門檻 100%")}
+
+
+def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, int], out_dir: Path) -> Path:
+    """4、8 倍速每個模型的 2 秒達標比例。模型照卡分組、同卡請求多的在前，看最忙的模型有沒有醒著。"""
+    bars = [("fixed", SERIES[1], "固定切分"), ("naive", SERIES[0], "單純隨用隨借")]
+    bars += [(m, color, f"照熱度讓位，{label}") for m, (color, label) in HEAT.items()]
+    bars = [b for b in bars if b[0] in modes]
+    models = sorted(counts, key=lambda m: (gpu_of.get(m, 0), -counts[m]))
+    fig, axes = plt.subplots(2, 1, figsize=(11, 6.4), sharex=True)
+    width = 0.8 / len(bars)
+    for ax, speed in zip(axes, (4, 8)):
+        for i, (mode, color, label) in enumerate(bars):
+            vals = [modes[mode].get(speed, {}).get(m, 0) * 100 for m in models]
+            ax.bar([x + (i - (len(bars) - 1) / 2) * width for x in range(len(models))], vals, width * 0.92,
+                   color=color, label=label)
+        ax.set_ylim(0, 105)
+        ax.set_ylabel("2 秒內回應（%）")
+        ax.set_title(f"{speed} 倍速", loc="left", fontsize=11)
+        ax.grid(axis="x", visible=False)
+    gpus = sorted({gpu_of.get(m, 0) for m in models})
+    for g in gpus[1:]:
+        split = next(i for i, m in enumerate(models) if gpu_of.get(m, 0) == g) - 0.5
+        for ax in axes:
+            ax.axvline(split, color=TEXT_MUTED, lw=1, ls="--")
+    axes[1].set_xticks(range(len(models)), [f"{m}\n{counts[m]} 個請求" for m in models], fontsize=8)
+    axes[0].legend(fontsize=8, ncol=len(bars), loc="lower left", bbox_to_anchor=(0, 1.12))
+    fig.suptitle("每個模型的達標比例：最忙的模型有沒有醒著", x=0.02, ha="left", color=TEXT)
+    fig.tight_layout()
+    fig.text(0.98, 0.99, "虛線左邊是第 1 張卡、右邊是第 2 張卡\n固定切分把每張卡最忙的 7B、3B 放上卡",
+             ha="right", va="top", fontsize=8, color=TEXT_MUTED)
+    return save(fig, out_dir / "per_model.png")
+
+
+def plot_main_heat(result_dir: Path, out_dir: Path) -> list[Path]:
+    """照熱度讓位（#150），跟最新一份 main-oversub（#100）的四種做法畫在同一張，另畫每個模型的達標比例。"""
+    modes = data.load_replay_results(result_dir)
+    per_model = data.load_per_model(result_dir)
+    oversub = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "main-oversub")
+    if oversub:
+        modes = {**data.load_replay_results(oversub[-1]), **modes}
+        per_model = {**data.load_per_model(oversub[-1]), **per_model}
+    styles = {m: (*MAIN_MODES[m], "-") for m in ("fixed", "naive", "paper", "author")}
+    for m, ls, marker in (("heat_t20", "--", "v"), ("heat_t50", "-", "P"), ("heat_t100", ":", "X")):
+        color, label = HEAT[m]
+        styles[m] = (color, marker, f"照熱度讓位，{label}", ls)
+    made = plot_main(modes, out_dir, attainment_min=0, styles=styles,
+                     title="超賣時照熱度決定誰讓位：流量重時讓最忙的模型醒著",
+                     notes=("單純隨用隨借、兩種排程的線幾乎重疊", "固定切分只算放上卡的請求"), notes_y=(0.06, 0.08))
+    endpoints = json.loads(next(result_dir.glob("heat_t*-1/endpoints.json")).read_text(encoding="utf-8"))
+    gpu_order = sorted({int(m["gpu"]) for m in endpoints["models"]})
+    gpu_of = {m["name"]: gpu_order.index(int(m["gpu"])) for m in endpoints["models"]}
+    made.append(plot_heat_per_model(per_model, data.request_counts(result_dir / "trace.jsonl"), gpu_of, out_dir))
+    return made
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -419,6 +477,7 @@ PLOTTERS = {
     "main-oversub": plot_main_oversub,
     "amd-oversub": plot_amd_oversub,
     "main-maxawake": plot_main_maxawake,
+    "main-heat": plot_main_heat,
     "switch-cost": plot_switch_cost,
 }
 

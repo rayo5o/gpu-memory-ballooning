@@ -136,6 +136,31 @@ def load_replay_results(result_dir: Path) -> dict[str, dict[int, list[dict]]]:
     return modes
 
 
+def load_per_model(result_dir: Path) -> dict[str, dict[int, dict[str, float]]]:
+    """每個模型的 2 秒達標比例，3 輪平均：{做法: {幾倍速: {模型: 比例}}}。讀 <做法>-<輪>/scale-*/summary.json。"""
+    runs: dict[str, dict[int, dict[str, list[float]]]] = {}
+    for path in sorted(result_dir.glob("*-*/scale-*/summary.json")):
+        mode = path.parent.parent.name.rsplit("-", 1)[0]
+        speed = round(1 / float(path.parent.name.removeprefix("scale-")))
+        per_model = json.loads(path.read_text(encoding="utf-8"))["per_model"]
+        by_model = runs.setdefault(mode, {}).setdefault(speed, {})
+        for model, s in per_model.items():
+            by_model.setdefault(model, []).append(s["ttft_slo_attainment"])
+    return {mode: {speed: {m: sum(v) / len(v) for m, v in models.items()} for speed, models in speeds.items()}
+            for mode, speeds in runs.items()}
+
+
+def request_counts(trace: Path) -> dict[str, int]:
+    """流量檔裡每個模型有幾個請求。"""
+    counts: dict[str, int] = {}
+    with open(trace, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                model = json.loads(line)["model"]
+                counts[model] = counts.get(model, 0) + 1
+    return counts
+
+
 def gap_vs_fixed(modes: dict[str, dict[int, list[dict]]]) -> dict[str, dict[int, dict]]:
     """每種做法相對固定切分的 2 秒達標比例差距，單位是百分點。
 
