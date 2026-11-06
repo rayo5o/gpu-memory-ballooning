@@ -125,6 +125,12 @@ def test_load_replay_results(tmp_path):
     assert [r["attainment"] for r in modes["fixed"][16]] == [0.901, 1.0]
     # 沒有成功請求時 p95 是空的，讀成 None 不是 0
     assert modes["kvcached"][2][0]["ttft_p95_s"] is None
+    (tmp_path / "combined.csv").write_text(
+        "mode,round,speedup,total,successful,overload,ttft_slo_attainment,ttft_p50_s,ttft_p95_s\n"
+        "fixed,3,16,1112,1112,0,0.5,0.04,4.07\n",
+        encoding="utf-8",
+    )
+    assert data.load_replay_results(tmp_path, "combined.csv")["fixed"][16][0]["attainment"] == 0.5
 
 
 def test_load_per_model_averages_rounds(tmp_path):

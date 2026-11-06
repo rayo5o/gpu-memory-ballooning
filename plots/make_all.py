@@ -434,14 +434,17 @@ def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, i
     return save(fig, out_dir / "per_model.png")
 
 
-def plot_heat(result_dir: Path, out_dir: Path, baseline: str, *, title: str, notes: tuple[str, str]) -> list[Path]:
-    """照熱度讓位跟同一種卡上最新一份 baseline 實驗的四種做法畫在同一張，另畫每個模型的達標比例。"""
+def plot_heat(result_dir: Path, out_dir: Path, baseline: str | tuple[dict, dict], *, title: str,
+              notes: tuple[str, str]) -> list[Path]:
+    """照熱度讓位跟同一種卡上最新一份 baseline 實驗的四種做法畫在同一張，另畫每個模型的達標比例。
+    baseline 也可以直接給 (各做法的達標比例, 每個模型的達標比例)，給對照組不在單一份結果裡的實驗用。"""
     modes = data.load_replay_results(result_dir)
     per_model = data.load_per_model(result_dir)
-    found = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == baseline)
-    if found:
-        modes = {**data.load_replay_results(found[-1]), **modes}
-        per_model = {**data.load_per_model(found[-1]), **per_model}
+    if isinstance(baseline, str):
+        found = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == baseline)
+        baseline = (data.load_replay_results(found[-1]), data.load_per_model(found[-1])) if found else ({}, {})
+    modes = {**baseline[0], **modes}
+    per_model = {**baseline[1], **per_model}
     styles = {m: (*MAIN_MODES[m], "-") for m in ("fixed", "naive", "paper", "author")}
     for m, ls, marker in (("heat_t20", "--", "v"), ("heat_t50", "-", "P"), ("heat_t100", ":", "X")):
         color, label = HEAT[m]
@@ -468,6 +471,19 @@ def plot_amd_heat(result_dir: Path, out_dir: Path) -> list[Path]:
                      notes=("1、2 倍速各做法差不到 3 個百分點", "固定切分只算放上卡的請求"))
 
 
+def plot_oversub_heat(result_dir: Path, out_dir: Path) -> list[Path]:
+    """照熱度讓位搬到 4 張 5090（#154）。預算降到每卡 20 GiB，單純隨用隨借用同一份結果裡同預算的；
+    固定切分不受預算影響，取 #114（oversub-migrate）三輪合併的 combined.csv。"""
+    fill = sorted(p for p in result_dir.parent.iterdir() if data.experiment_name(p) == "oversub-migrate-fill")
+    baseline = ({}, {})
+    if fill:
+        baseline = ({"fixed": data.load_replay_results(fill[-1], "combined.csv")["fixed"]},
+                    {"fixed": data.load_per_model(fill[-1])["fixed"]})
+    return plot_heat(result_dir, out_dir, baseline,
+                     title="4 張 5090 照熱度讓位：預算降到 20 GiB 後，4 倍速比單純隨用隨借高 4 到 5 個百分點",
+                     notes=("單純隨用隨借與照熱度讓位都是每卡 20 GiB", "固定切分取 #114，只算放上卡的請求"))
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -492,6 +508,7 @@ PLOTTERS = {
     "main-maxawake": plot_main_maxawake,
     "main-heat": plot_main_heat,
     "amd-heat": plot_amd_heat,
+    "oversub-heat": plot_oversub_heat,
     "switch-cost": plot_switch_cost,
 }
 

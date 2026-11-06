@@ -124,10 +124,11 @@ def load_switch_cost(result_dir: Path) -> list[dict]:
     return sorted(sizes.values(), key=lambda s: float(s["model"].rstrip("B")))
 
 
-def load_replay_results(result_dir: Path) -> dict[str, dict[int, list[dict]]]:
-    """main-baseline、main-router、main-oversub 的 results.csv：{做法: {幾倍速: [每輪的 TTFT 達標比例與 p95]}}。"""
+def load_replay_results(result_dir: Path, name: str = "results.csv") -> dict[str, dict[int, list[dict]]]:
+    """main-baseline、main-router、main-oversub 的 results.csv：{做法: {幾倍速: [每輪的 TTFT 達標比例與 p95]}}。
+    name 給補跑合併後的檔名，例如 oversub-migrate-fill 的 combined.csv。"""
     modes: dict[str, dict[int, list[dict]]] = {}
-    with open(result_dir / "results.csv", encoding="utf-8") as f:
+    with open(result_dir / name, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             modes.setdefault(r["mode"], {}).setdefault(int(r["speedup"]), []).append({
                 "attainment": float(r["ttft_slo_attainment"]),
