@@ -162,6 +162,64 @@ def request_counts(trace: Path) -> dict[str, int]:
     return counts
 
 
+def request_arrivals(trace: Path) -> dict[str, float]:
+    """流量檔裡每個請求的到達秒數：{request_id: arrival_s}。這是原始時間，沒有乘上播放速度。"""
+    arrivals: dict[str, float] = {}
+    with open(trace, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                row = json.loads(line)
+                arrivals[row["request_id"]] = float(row["arrival_s"])
+    return arrivals
+
+
+def run_dirs(result_dir: Path) -> dict[tuple[str, int], Path]:
+    """每一輪的資料夾：{(做法, 輪): 路徑}。
+
+    有 combined.csv 的結果是補跑後合併的（例如 oversub-migrate-fill），每輪照 source 欄
+    到對應的結果資料夾找，例如第 1、2 輪在 oversub-migrate-140；沒有 combined.csv 就是本資料夾的 <做法>-<輪>。
+    """
+    combined = result_dir / "combined.csv"
+    if combined.exists():
+        with open(combined, encoding="utf-8") as f:
+            return {(r["mode"], int(r["round"])): result_dir.parent / r["source"] / f"{r['mode']}-{r['round']}"
+                    for r in csv.DictReader(f)}
+    found = {}
+    for path in sorted(result_dir.glob("*-*/scale-*")):
+        mode, rnd = path.parent.name.rsplit("-", 1)
+        if rnd.isdigit():
+            found[(mode, int(rnd))] = path.parent
+    return found
+
+
+def load_ttft(result_dir: Path, modes: set[str] | None = None) -> dict[str, dict[int, list[dict[str, float | None]]]]:
+    """逐筆的 TTFT：{做法: {幾倍速: [每輪一個 {request_id: 秒數}]}}，各輪照輪次排。讀 <做法>-<輪>/scale-*/requests.jsonl。
+
+    秒數從預定到達時間算起（ttft_from_arrival_s，2 秒達標比例用的就是它）；沒有成功回應的請求是 None，
+    算達標比例時一樣算在分母。任何門檻的達標比例都能從這裡算。modes 給了就只讀這些做法。
+    """
+    out: dict[str, dict[int, list[dict[str, float | None]]]] = {}
+    for (mode, _), run in sorted(run_dirs(result_dir).items()):
+        if modes is not None and mode not in modes:
+            continue
+        for path in sorted(run.glob("scale-*/requests.jsonl")):
+            speed = round(1 / float(path.parent.name.removeprefix("scale-")))
+            ttft: dict[str, float | None] = {}
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    r = json.loads(line)
+                    ttft[r["request_id"]] = r.get("ttft_from_arrival_s") if r.get("status") == "ok" else None
+            out.setdefault(mode, {}).setdefault(speed, []).append(ttft)
+    return out
+
+
+def attainment(ttft: dict[str, float | None], slo_s: float) -> float:
+    """一輪的達標比例：TTFT 在 slo_s 秒內的請求 ÷ 全部請求（沒有回應的也算在分母）。"""
+    return sum(1 for t in ttft.values() if t is not None and t <= slo_s) / len(ttft)
+
+
 def gap_vs_fixed(modes: dict[str, dict[int, list[dict]]]) -> dict[str, dict[int, dict]]:
     """每種做法相對固定切分的 2 秒達標比例差距，單位是百分點。
 

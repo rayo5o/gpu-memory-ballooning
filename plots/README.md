@@ -17,6 +17,19 @@ python3 plots/make_all.py
 
 實驗名稱就是結果資料夾名稱去掉前面的日期時間和後面的 issue 編號，例如 `20261030-0017-smoke-test-24` 是 `smoke-test`。
 
+## 差距的信賴區間（#167）
+
+兩種做法的 2 秒達標比例差距可不可信，跨好幾份結果一起算，不走上面的 `PLOTTERS`：
+
+```
+python3 plots/bootstrap.py           # 寫出 plots/bootstrap/differences.csv、methods.csv，印出 Markdown 表
+python3 plots/bootstrap.py --plot    # 另外畫 plots/bootstrap/differences.png（需要 matplotlib）
+```
+
+方法、結果與限制見 [docs/小差距的信賴區間.md](../docs/小差距的信賴區間.md)。
+逐筆紀錄由 `data.load_ttft` 讀：{做法: {幾倍速: [每輪 {request_id: TTFT 秒數}]}}，有 `combined.csv` 的結果會照 `source` 欄到對應的資料夾找各輪。
+算其他門檻的達標比例（#166）也可以直接用它和 `data.attainment`。
+
 ## 目前有的圖
 
 | 實驗 | 圖 | 說明什麼 |

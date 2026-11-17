@@ -149,6 +149,50 @@ def test_request_counts(tmp_path):
     assert data.request_counts(trace) == {"a": 2, "b": 1}
 
 
+def test_request_arrivals(tmp_path):
+    trace = tmp_path / "trace.jsonl"
+    trace.write_text('{"request_id": "r1", "arrival_s": 0.5}\n\n{"request_id": "r2", "arrival_s": 30}\n', encoding="utf-8")
+    assert data.request_arrivals(trace) == {"r1": 0.5, "r2": 30.0}
+
+
+def write_requests(run: Path, scale: str, rows: list[dict]) -> None:
+    d = run / f"scale-{scale}"
+    d.mkdir(parents=True)
+    (d / "requests.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_load_ttft(tmp_path):
+    for rnd, t in ((2, 1.5), (1, 0.5)):
+        write_requests(tmp_path / f"heat_t50-{rnd}", "0.125", [
+            {"request_id": "a", "status": "ok", "ttft_from_arrival_s": t},
+            {"request_id": "b", "status": "http_error", "ttft_from_arrival_s": None},
+        ])
+    (tmp_path / "heat_t50-1" / "router").mkdir()  # 不是 scale- 開頭的子資料夾不算
+    runs = data.load_ttft(tmp_path)
+    # 做法名稱裡的底線、數字不能被當成輪次；輪次照數字排；沒有成功回應是 None
+    assert runs == {"heat_t50": {8: [{"a": 0.5, "b": None}, {"a": 1.5, "b": None}]}}
+    assert data.load_ttft(tmp_path, {"naive"}) == {}
+
+
+def test_load_ttft_follows_combined_sources(tmp_path):
+    old, fill = tmp_path / "20261104-1515-oversub-migrate-140", tmp_path / "20261105-0903-oversub-migrate-fill-146"
+    write_requests(old / "naive-1", "1", [{"request_id": "a", "status": "ok", "ttft_from_arrival_s": 0.1}])
+    write_requests(old / "naive-3", "1", [{"request_id": "a", "status": "ok", "ttft_from_arrival_s": 9.0}])
+    write_requests(fill / "naive-3", "1", [{"request_id": "a", "status": "ok", "ttft_from_arrival_s": 0.3}])
+    (fill / "combined.csv").write_text(
+        "mode,round,speedup,source\n"
+        "naive,1,1,20261104-1515-oversub-migrate-140\n"
+        "naive,3,1,20261105-0903-oversub-migrate-fill-146\n",
+        encoding="utf-8",
+    )
+    # 第 3 輪要用補跑的那份，不是原本中斷的那份
+    assert data.load_ttft(fill) == {"naive": {1: [{"a": 0.1}, {"a": 0.3}]}}
+
+
+def test_attainment_counts_failures_in_denominator():
+    assert data.attainment({"a": 0.5, "b": 2.0, "c": 2.5, "d": None}, 2.0) == 0.5
+
+
 def test_gap_vs_fixed():
     modes = {
         "fixed": {1: [{"attainment": 0.60}, {"attainment": 0.62}]},
