@@ -9,8 +9,15 @@
 import argparse
 
 from .engine import MODES
-from .runs import (CALIBRATION_MODES, MODELS_PER_GPU, OUT, PROPORTIONAL_GPUS, ROUND_LARGE_KV, SEEDS, SPEEDUPS, SWEEP_COPIES,
-                   SWEEP_GPUS, calibrate_one, run_all, scale_one)
+from .runs import (CALIBRATION_MODES, MIGRATION_THRESHOLDS, MODELS_PER_GPU, OUT, PROPORTIONAL_GPUS, ROUND_LARGE_KV, SEEDS,
+                   SPEEDUPS, SWEEP_COPIES, SWEEP_GPUS, calibrate_one, run_all, scale_one)
+
+
+def variants():
+    """(做法, 搬移門檻)：只有 paper-migrate 會真的搬卡，所以只有它試多種門檻。"""
+    for m in MODES:
+        for t in (MIGRATION_THRESHOLDS if m == "paper-migrate" else (0,)):
+            yield m, t
 
 
 def main() -> None:
@@ -21,9 +28,9 @@ def main() -> None:
         jobs = [(m, r, s) for m in CALIBRATION_MODES for r in ROUND_LARGE_KV for s in SPEEDUPS]
         run_all(calibrate_one, jobs, OUT / "calibrate" / "results.csv")
     else:
-        jobs = [("sweep", g, SWEEP_COPIES, seed, m) for g in SWEEP_GPUS for seed in SEEDS for m in MODES]
-        jobs += [("proportional", g, g * MODELS_PER_GPU // 8, seed, m)
-                 for g in PROPORTIONAL_GPUS for seed in SEEDS for m in MODES]
+        jobs = [("sweep", g, SWEEP_COPIES, seed, m, t) for g in SWEEP_GPUS for seed in SEEDS for m, t in variants()]
+        jobs += [("proportional", g, g * MODELS_PER_GPU // 8, seed, m, t)
+                 for g in PROPORTIONAL_GPUS for seed in SEEDS for m, t in variants()]
         run_all(scale_one, jobs, OUT / "scale" / "results.csv")
 
 

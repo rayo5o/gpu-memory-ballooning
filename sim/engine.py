@@ -60,6 +60,9 @@ class SimConfig:
     gpu_capacity_bytes: float = 32 * GiB
     model_overhead_bytes: float = 1 * GiB  # 每個醒著的模型在權重與 KV 之外的開銷（CUDA graph、暫存），由 #16 的 vLLM 啟動紀錄估得
     ttft_slo_s: float = 2.0
+    # Algorithm 1 的搬移門檻：新卡的 KVPR 要比原卡低超過這個值才搬，跟 router 的 --migration-threshold 相同。
+    # 只有 paper、paper-migrate 用得到；真機 #146 用 0.003 與 0.1
+    migration_threshold: float = 0
 
 
 @dataclass
@@ -152,7 +155,8 @@ class Simulation:
         if cfg.mode in ("paper", "author", "paper-migrate"):
             specs = [ModelSpec(m.cfg.name, m.cfg.gpu, int(m.weight_bytes), m.kv_bytes_per_token,
                                m.prefill_tokens_per_s) for m in self.models.values()]
-            self.policy = make_policy("paper" if cfg.mode == "paper-migrate" else cfg.mode, specs, cfg.ttft_slo_s)
+            self.policy = make_policy("paper" if cfg.mode == "paper-migrate" else cfg.mode, specs, cfg.ttft_slo_s,
+                                      migration_threshold=cfg.migration_threshold)
             for m in self.models.values():
                 self.policy.awake[m.cfg.name] = m.awake
             if cfg.mode == "paper-migrate":

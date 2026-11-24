@@ -16,8 +16,11 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "plots"))
 from make_all import MAIN_MODES, TEXT_MUTED, plt, save  # noqa: E402
 
-# 延伸做法接在主實驗四種之後，用預設配色的第 5 色
-SCALE_MODES = {**MAIN_MODES, "paper-migrate": ("#e87ba4", "v", "論文的排程＋搬卡（延伸）")}
+# (做法, 搬移門檻) → 顏色、標記、標籤。延伸做法接在主實驗四種之後，三種門檻依序用預設配色的第 5、6、7 色
+SCALE_SERIES = {**{(mode, "0"): style for mode, style in MAIN_MODES.items()},
+                ("paper-migrate", "0"): ("#e87ba4", "v", "論文的排程＋搬卡，搬移門檻 0（延伸）"),
+                ("paper-migrate", "0.003"): ("#008300", "P", "論文的排程＋搬卡，搬移門檻 0.003（延伸）"),
+                ("paper-migrate", "0.1"): ("#6250d6", "X", "論文的排程＋搬卡，搬移門檻 0.1（延伸）")}
 
 REAL = [ROOT / "results" / "20261101-0038-main-baseline-94" / "results.csv",
         ROOT / "results" / "20261101-0201-main-router-96" / "results.csv"]
@@ -75,10 +78,12 @@ def plot_scale() -> Path:
         by = defaultdict(list)
         for r in rows:
             if r["scenario"] == scenario:
-                by[(r["mode"], int(r["gpus"]))].append(float(r["ttft_slo_attainment"]) * 100)
-        gpus = sorted({g for _, g in by})
-        for mode, (color, marker, label) in SCALE_MODES.items():
-            stats = [spread(by[(mode, g)]) for g in gpus]
+                by[(r["mode"], r["migration_threshold"], int(r["gpus"]))].append(float(r["ttft_slo_attainment"]) * 100)
+        gpus = sorted({g for _, _, g in by})
+        for (mode, threshold), (color, marker, label) in SCALE_SERIES.items():
+            if not by.get((mode, threshold, gpus[0])):
+                continue  # MAIN_MODES 有模擬器沒做的做法（例如 naive），沒有資料就不畫
+            stats = [spread(by[(mode, threshold, g)]) for g in gpus]
             ax.errorbar(gpus, [m for m, _, _ in stats], yerr=[[lo for _, lo, _ in stats], [hi for _, _, hi in stats]],
                         color=color, marker=marker, ms=6, lw=2, capsize=3, label=label)
         ax.set_xticks(gpus, [str(g) for g in gpus])

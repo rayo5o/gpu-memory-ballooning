@@ -5,7 +5,7 @@
 
 ```
 python3 -m sim calibrate       # 4 卡校準，約 10 秒
-python3 -m sim scale           # 推算到 32 張卡，165 次模擬，約 4 分鐘
+python3 -m sim scale           # 推算到 32 張卡，231 次模擬，約 5 分鐘
 pip install matplotlib
 python3 sim/plot.py            # 畫圖
 python3 -m pytest -q sim       # 測試
@@ -35,7 +35,7 @@ python3 -m pytest -q sim       # 測試
 
 `paper`、`author` 跟 GPU 上實際跑的 router 是同一份決策程式，模擬器只負責讓時間前進、回報「第一個字出來了」「請求做完了」。
 
-`paper-migrate` 只搬手上沒有正在跑的請求的模型：醒著但閒置的先在原卡休眠；休眠中的權重本來就在主記憶體，直接改記到新卡，排隊的請求跟著搬，到新卡再喚醒。搬卡的代價就是那次喚醒的時間。搬移門檻沿用 router 的 0（新卡分數只要好一點就搬），沒有另外調。
+`paper-migrate` 只搬手上沒有正在跑的請求的模型：醒著但閒置的先在原卡休眠；休眠中的權重本來就在主記憶體，直接改記到新卡，排隊的請求跟著搬，到新卡再喚醒。搬卡的代價就是那次喚醒的時間。搬移門檻用 `SimConfig(migration_threshold=...)` 設，跟 router 的 `--migration-threshold` 相同；`python3 -m sim scale` 對 `paper-migrate` 試 0、0.003、0.1（後兩個跟真機 #146 相同），其他做法都是 0。
 
 ## 參數從哪來
 
@@ -49,7 +49,8 @@ python3 -m pytest -q sim       # 測試
 
 ## 用之前要知道
 
-- `out/` 裡的結果是用 #100 之前的 `MODEL_TABLE` 算的（3B、7B 的 prefill 速度還是估計值 10,000、5,000）。#102 實測後改成 34,800、16,000，重跑 `python3 -m sim scale` 數字會變；4 卡校準只用 0.5B、1.5B，不受影響
+- `out/scale/` 是 #168 用現在的 `MODEL_TABLE` 重跑的（3B、7B 用 #102 實測的 prefill 速度 34,800、16,000）。0.5B、1.5B 仍是估計值，4 卡校準只用這兩種，重跑後達標比例不變
+- 模擬裡搬卡多 2 到 6 個百分點，真機 #146 沒有重現；模擬可以搬到任何一張卡、不必先放備份，也沒有 router 的記憶體預算與拒絕規則，細節見 `out/scale/summary.md`
 - 高負載時模擬的 TTFT 中位數比真實低約 30%（16 倍速 0.030 對 0.043 秒）：同卡模型搶 GPU 的程度被低估。達標比例不受影響，因為差距遠小於 2 秒目標
 - `paper`、`author` 沒有搬卡：Algorithm 1 建議搬卡時模型留在原卡，跟 router 相同。所以每張卡各自獨立，卡變多不會讓熱門模型分散到別張卡
 - `paper-migrate` 不搬正在處理請求的模型，也沒有模擬搬移時 PCIe 或網路的頻寬競爭；真實系統搬一個忙碌的模型更複雜

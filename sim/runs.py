@@ -20,6 +20,8 @@ SWEEP_COPIES = 8  # 8 條流量 × 8 份 = 64 個模型，接近論文大規模�
 SWEEP_GPUS = (6, 8, 10, 12, 16, 24, 32)
 PROPORTIONAL_GPUS = (4, 8, 16, 32)
 MODELS_PER_GPU = 6  # 等比例放大時平均每張卡幾個模型
+# paper-migrate 試的搬移門檻：0 是原本的設定（模型會一直被搬來搬去），0.003、0.1 跟真機 #146 相同。其他做法都用 0
+MIGRATION_THRESHOLDS = (0, 0.003, 0.1)
 
 
 def calibrate_one(args):
@@ -29,11 +31,11 @@ def calibrate_one(args):
 
 
 def scale_one(args):
-    scenario, n_gpus, copies, seed, mode = args
+    scenario, n_gpus, copies, seed, mode, threshold = args
     trace, _ = scaled_trace(copies, seed, 1 / SCALE_SPEEDUP)
-    stats = simulate(SimConfig(mode), scaled_models(trace, n_gpus), trace)
+    stats = simulate(SimConfig(mode, migration_threshold=threshold), scaled_models(trace, n_gpus), trace)
     return {"scenario": scenario, "gpus": n_gpus, "models": copies * 8, "speedup": SCALE_SPEEDUP,
-            "seed": seed, "mode": mode, **summarize(stats, 2.0)}
+            "seed": seed, "mode": mode, "migration_threshold": threshold, **summarize(stats, 2.0)}
 
 
 def run_all(fn, jobs, path: Path) -> None:

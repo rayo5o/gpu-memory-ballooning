@@ -134,6 +134,19 @@ def test_migrate_skips_awake_model_with_requests():
     assert sim.models["a"].cfg.gpu == 0 and sim.stats.migrations == 0
 
 
+def test_migration_threshold_blocks_small_gains():
+    # a 在第 0 張卡一直有請求，b 閒著：門檻 0 時 Algorithm 1 會把 b 搬到空一點的第 1 張卡；
+    # 門檻 1.0 遠大於這裡的 KVPR 差距，不搬
+    models = [ModelCfg("a", SMALL, 0, True), ModelCfg("b", SMALL, 0, True), ModelCfg("c", SMALL, 1, True)]
+    trace = [TraceReq(str(i), "a", 0.5 * i, 100, 5) for i in range(80)]
+    eager = simulate(SimConfig("paper-migrate"), models, trace)
+    strict = simulate(SimConfig("paper-migrate", migration_threshold=1.0), models, trace)
+    assert eager.migrations >= 1
+    assert strict.migrations == 0
+    # 門檻只影響搬不搬，請求照樣全部做完
+    assert all(o.finish_s is not None for o in strict.outcomes)
+
+
 def test_paper_migrate_makes_room_instead_of_waiting():
     # 跟 test_wake_waits_until_weights_fit 同樣三個 7B：author 要等 c 閒置 50 秒，paper-migrate 立刻讓 c 休眠
     big = "Qwen/Qwen2.5-7B-Instruct"
