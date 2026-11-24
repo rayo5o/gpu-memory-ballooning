@@ -220,6 +220,35 @@ def attainment(ttft: dict[str, float | None], slo_s: float) -> float:
     return sum(1 for t in ttft.values() if t is not None and t <= slo_s) / len(ttft)
 
 
+def percentile(sorted_values: list[float], q: float) -> float:
+    """線性內插的百分位，q 介於 0 到 1。跟 replay/client.py 算 p50、p95 的方法相同。"""
+    pos = q * (len(sorted_values) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_values) - 1)
+    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+
+
+def ttft_summary(runs: list[dict[str, float | None]], slos: tuple[float, ...]) -> dict:
+    """一種做法、一個倍速的各輪（load_ttft 的一格），每個數字先每輪各算一次再平均：
+
+    - attainment：{門檻秒數: 達標比例}，分母是全部請求（含失敗與被拒絕）
+    - responded：有回應（status 為 ok）的比例
+    - median_s、p95_s：有回應的請求 TTFT 的中位數與第 95 百分位（秒）
+    """
+    def mean(values):
+        return sum(values) / len(values)
+
+    ok = [sorted(t for t in r.values() if t is not None) for r in runs]
+    return {
+        "rounds": len(runs),
+        "requests": mean([len(r) for r in runs]),
+        "attainment": {s: mean([attainment(r, s) for r in runs]) for s in slos},
+        "responded": mean([len(o) / len(r) for o, r in zip(ok, runs)]),
+        "median_s": mean([percentile(o, 0.5) for o in ok]),
+        "p95_s": mean([percentile(o, 0.95) for o in ok]),
+    }
+
+
 def gap_vs_fixed(modes: dict[str, dict[int, list[dict]]]) -> dict[str, dict[int, dict]]:
     """每種做法相對固定切分的 2 秒達標比例差距，單位是百分點。
 

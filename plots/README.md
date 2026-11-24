@@ -28,7 +28,17 @@ python3 plots/bootstrap.py --plot    # 另外畫 plots/bootstrap/differences.png
 
 方法、結果與限制見 [docs/小差距的信賴區間.md](../docs/小差距的信賴區間.md)。
 逐筆紀錄由 `data.load_ttft` 讀：{做法: {幾倍速: [每輪 {request_id: TTFT 秒數}]}}，有 `combined.csv` 的結果會照 `source` 欄到對應的資料夾找各輪。
-算其他門檻的達標比例（#166）也可以直接用它和 `data.attainment`。
+
+## TTFT 門檻敏感度（#166）
+
+把 2 秒換成 2、5、10、30、60 秒，重算 7 份超賣結果的達標比例，另外算有回應的比例、TTFT 中位數與第 95 百分位：
+
+```
+python3 plots/thresholds.py           # 寫出 plots/thresholds/summary.csv，印出 4、8 倍速的 Markdown 表
+python3 plots/thresholds.py --plot    # 另外畫 plots/thresholds/5090x2.png、5090x4.png、r9700x4.png（需要 matplotlib）
+```
+
+每格的數字由 `data.ttft_summary` 從 `data.load_ttft` 的各輪算出。結果與解讀見 [docs/門檻敏感度.md](../docs/門檻敏感度.md)。
 
 ## 目前有的圖
 

@@ -90,12 +90,7 @@ def paired(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
     return {i: a[i] - b[i] for i in a}
 
 
-def percentile(sorted_values: list[float], q: float) -> float:
-    """線性內插的百分位，q 介於 0 到 1。"""
-    pos = q * (len(sorted_values) - 1)
-    lo = int(pos)
-    hi = min(lo + 1, len(sorted_values) - 1)
-    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+percentile = data.percentile  # 線性內插的百分位，跟 #166 的門檻敏感度共用
 
 
 def _interval(samples: list[float], level: float) -> tuple[float, float]:

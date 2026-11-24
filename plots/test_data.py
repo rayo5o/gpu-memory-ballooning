@@ -193,6 +193,38 @@ def test_attainment_counts_failures_in_denominator():
     assert data.attainment({"a": 0.5, "b": 2.0, "c": 2.5, "d": None}, 2.0) == 0.5
 
 
+def test_percentile_interpolates_like_replay_client():
+    assert data.percentile([0.0, 1.0, 2.0, 3.0], 0.5) == pytest.approx(1.5)
+    # 21 個值的第 95 百分位剛好落在第 20 個（從 0 算第 19 個）與最後一個的中間
+    assert data.percentile([float(i) for i in range(21)], 0.95) == pytest.approx(19.0)
+    assert data.percentile([5.0], 0.95) == 5.0
+
+
+def test_ttft_summary_averages_rounds():
+    runs = [
+        {"a": 0.5, "b": 3.0, "c": 20.0, "d": None},  # 第 1 輪：d 沒有回應
+        {"a": 1.0, "b": 1.5, "c": 8.0, "d": 40.0},
+    ]
+    s = data.ttft_summary(runs, (2.0, 10.0, 60.0))
+    # 2 秒：第 1 輪 1/4、第 2 輪 2/4；10 秒：2/4、3/4；60 秒：3/4、4/4。失敗的 d 一律算在分母
+    assert s["attainment"] == pytest.approx({2.0: 0.375, 10.0: 0.625, 60.0: 0.875})
+    assert s["responded"] == pytest.approx((3 / 4 + 1) / 2)
+    # 中位數只看有回應的：第 1 輪 [0.5, 3, 20] 是 3，第 2 輪 [1, 1.5, 8, 40] 是 4.75
+    assert s["median_s"] == pytest.approx((3.0 + 4.75) / 2)
+    assert s["p95_s"] == pytest.approx((data.percentile([0.5, 3.0, 20.0], 0.95)
+                                        + data.percentile([1.0, 1.5, 8.0, 40.0], 0.95)) / 2)
+    assert s["rounds"] == 2 and s["requests"] == 4
+
+
+def test_ttft_summary_threshold_never_lowers_attainment():
+    runs = [{"a": 0.1, "b": 2.5, "c": 11.0, "d": None}]
+    curve = data.ttft_summary(runs, (0.5, 1, 2, 5, 10, 30))["attainment"]
+    values = [curve[s] for s in sorted(curve)]
+    assert values == sorted(values)
+    # 門檻再寬也追不上沒回應的請求：上限是有回應的比例
+    assert values[-1] == data.ttft_summary(runs, (30,))["responded"]
+
+
 def test_gap_vs_fixed():
     modes = {
         "fixed": {1: [{"attainment": 0.60}, {"attainment": 0.62}]},
