@@ -10,6 +10,8 @@
   3. 閒置 5 秒 → 記下 3B 醒著時的狀態（checkpoint small_awake）
   4. 3B 還醒著時喚醒 7B，也就是 #156 爆記憶體的那一步
   5. 送 5 個短請求給 7B，閒置 5 秒 → 記下兩個都醒著時的狀態（checkpoint both_awake）
+  喚醒失敗但程式沒掛（例如 wake_up 回 CUDA out of memory）時，跳過對它送請求，其餘照做；
+  checkpoint 會帶 small_ok、large_ok 標出這圈的喚醒有沒有成功。
   6. 兩個都叫去休眠，閒置 --idle 秒 → 記下全部睡著時的狀態（checkpoint asleep）
 「全部睡著」時的差額每圈都量一次，越積越多就代表休眠沒還乾淨（成員的預期），持平就代表猜錯。
 
@@ -27,6 +29,7 @@ import urllib.request
 from pathlib import Path
 
 SHORT_REQUESTS = 5
+SHORT_TIMEOUT_S = 30  # job 92598 用 120 秒，叫不醒的模型每個請求都等滿，一圈拖到 11 分鐘
 
 
 class Driver:
@@ -83,7 +86,8 @@ class Driver:
         good = 0
         err = ""
         for _ in range(SHORT_REQUESTS):
-            ok, text = self.post(name, "/v1/completions", {"model": name, "prompt": "Hello", "max_tokens": 16})
+            ok, text = self.post(name, "/v1/completions", {"model": name, "prompt": "Hello", "max_tokens": 16},
+                                 timeout=SHORT_TIMEOUT_S)
             good += ok
             err = err or ("" if ok else text)
         self.log("short", model=name, ok=good, failed=SHORT_REQUESTS - good, **({"error": err} if err else {}))
@@ -100,7 +104,7 @@ class Driver:
             rc = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT).returncode
         self.log("stress_end", model=name, returncode=rc)
 
-    def checkpoint(self, name: str) -> None:
+    def checkpoint(self, name: str, **wake_ok) -> None:
         torch = {}
         for m in self.eps:
             ok, text = self.post(m, "/collective_rpc", {"method": "mem_stats"}, timeout=30)
@@ -108,7 +112,7 @@ class Driver:
                 torch[m] = json.loads(text)["results"][0] if ok else {"error": text[:200]}
             except (ValueError, KeyError, IndexError, TypeError):
                 torch[m] = {"error": text[:200]}
-        self.log("checkpoint", name=name, torch=torch)
+        self.log("checkpoint", name=name, **wake_ok, torch=torch)
 
     def run(self) -> None:
         self.log("idle")
@@ -117,22 +121,25 @@ class Driver:
         for self.cycle in range(1, self.args.cycles + 1):
             pair = self.cycle % 2
             small, large = f"small-{pair}", f"large-{pair}"
-            self.power(small, "wake")
+            # 喚醒失敗（例如爆記憶體但程式沒掛）也照樣往下走：跳過對它送請求，但照常休眠、量記憶體，
+            # 才看得到喚醒失敗時拿到一半的記憶體有沒有還回去（job 92598 發現的線索）
+            small_ok = self.power(small, "wake")
             self.check_alive()
-            if self.args.arm == "stress":
+            if small_ok and self.args.arm == "stress":
                 self.stress(small)
-            else:
+            elif small_ok:
                 self.short_requests(small)
             self.check_alive()
             time.sleep(5)
-            self.checkpoint("small_awake")
-            self.power(large, "wake")
+            self.checkpoint("small_awake", small_ok=small_ok)
+            large_ok = self.power(large, "wake")
             time.sleep(2)  # 爆記憶體時程式要一下子才會結束
             self.check_alive()
-            self.short_requests(large)
+            if large_ok:
+                self.short_requests(large)
             self.check_alive()
             time.sleep(5)
-            self.checkpoint("both_awake")
+            self.checkpoint("both_awake", small_ok=small_ok, large_ok=large_ok)
             self.power(large, "sleep")
             self.power(small, "sleep")
             self.check_alive()

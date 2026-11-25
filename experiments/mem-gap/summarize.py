@@ -84,6 +84,7 @@ def summarize_round(run: Path, arm: str, rnd: int) -> tuple[list[dict], dict]:
         w = window(mem, e["t"])
         torch = e.get("torch", {})
         row = {"arm": arm, "round": rnd, "cycle": e["cycle"], "checkpoint": e["name"], "t": e["t"],
+               "small_ok": e.get("small_ok", ""), "large_ok": e.get("large_ok", ""),
                "gpu_used_mib": median(w, "gpu_used_mib"), "apps_mib": median(w, "apps_mib"),
                "gap_mib": median(w, "gap_mib"), "unmatched_mib": median(w, "unmatched_mib"),
                "kvc_used_mib": median(w, "kvc_used_mib"), "kvc_prealloc_mib": median(w, "kvc_prealloc_mib"),
@@ -113,7 +114,9 @@ def summarize_round(run: Path, arm: str, rnd: int) -> tuple[list[dict], dict]:
         "died": bool(died), "died_cycle": died[0]["cycle"] if died else "",
         "died_models": "+".join(died[0]["models"]) if died else "",
         "oom_in_logs": oom_in_logs(run),
-        "wake_failed": sum(not e["ok"] for e in wakes),
+        "wake_failed_oom": sum(not e["ok"] and "out of memory" in e.get("error", "") for e in wakes),
+        "wake_failed_other": sum(not e["ok"] and "out of memory" not in e.get("error", "") for e in wakes),
+        "stress_runs": sum(e["event"] == "stress_end" for e in events),
         "gap_before_launch_mib": median(before, "gap_mib"),
         "gap_asleep_first_mib": asleep[0][1] if asleep else None,
         "gap_asleep_last_mib": asleep[-1][1] if asleep else None,
@@ -149,7 +152,7 @@ def main() -> None:
         print(f"{s['arm']} 第 {s['round']} 輪：完成 {s['cycles_done']} 圈，"
               f"全部睡著時差額 {s['gap_asleep_first_mib']} → {s['gap_asleep_last_mib']} MiB"
               f"（每圈 {s['gap_asleep_slope_mib_per_cycle']}），最大差額 {s['gap_peak_mib']}，"
-              f"{'有模型掛掉' if s['died'] else '沒有模型掛掉'}")
+              f"喚醒時爆記憶體 {s['wake_failed_oom']} 次，{'有模型掛掉' if s['died'] else '沒有模型掛掉'}")
 
 
 if __name__ == "__main__":
