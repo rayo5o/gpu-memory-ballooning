@@ -3,7 +3,7 @@
 
 timeline.png：每輪一格，畫整張卡用量、所有程式加總、兩者的差額（GiB）隨時間的變化，
               底色標出壓測，直線標出喚醒（實線）與休眠（虛線），叉號標出模型掛掉的時間。
-gap_by_cycle.png：「全部睡著」時的差額對圈數，每輪一條線。越往右越高就代表休眠沒還乾淨、越積越多。
+gap_by_cycle.png：「全部睡著」時整張卡的用量（上）與差額（下）對圈數，每輪一條線。越往右越高就代表沒還乾淨、越積越多。
 需要先跑 summarize.py。
 """
 import csv
@@ -64,16 +64,22 @@ def main() -> None:
 
     with open(root / "results.csv", encoding="utf-8", newline="") as fh:
         rows = [r for r in csv.DictReader(fh) if r["checkpoint"] == "asleep" and r["gap_mib"]]
-    fig, ax = plt.subplots(figsize=(7, 4))
+    # 上：全部睡著時整張卡的用量（有沒有越積越多）；下：其中不屬於任何程式的差額
+    fig, axes = plt.subplots(2, 1, figsize=(7, 6), sharex=True)
     for run in runs:
         arm, rnd = run.split(":")
         mine = [r for r in rows if r["arm"] == arm and r["round"] == rnd]
-        ax.plot([int(r["cycle"]) for r in mine], [float(r["gap_mib"]) / GIB for r in mine], marker="o",
-                color=COLORS[arm], alpha=0.5 + 0.15 * int(rnd), label=f"{arm} {rnd}")
-    ax.set_xlabel("cycle (0 = just launched, all asleep)")
-    ax.set_ylabel("gap while all models asleep (GiB)")
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8, ncol=2)
+        xs = [int(r["cycle"]) for r in mine]
+        style = dict(marker="o", color=COLORS[arm], alpha=0.5 + 0.15 * int(rnd), label=f"{arm} {rnd}")
+        axes[0].plot(xs, [float(r["gpu_used_mib"]) / GIB for r in mine], **style)
+        axes[1].plot(xs, [float(r["gap_mib"]) / GIB for r in mine], **style)
+    axes[0].set_ylabel("whole GPU, all asleep (GiB)")
+    axes[1].set_ylabel("gap, all asleep (GiB)")
+    axes[1].set_ylim(bottom=0)
+    axes[1].set_xlabel("cycle (0 = just launched, all asleep)")
+    for ax in axes:
+        ax.grid(alpha=0.3)
+    axes[0].legend(fontsize=8, ncol=2)
     fig.tight_layout()
     fig.savefig(out / "gap_by_cycle.png", dpi=130)
     plt.close(fig)
