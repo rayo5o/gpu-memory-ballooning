@@ -75,5 +75,5 @@ for run in $RUNS; do
 done
 
 python3 "$EXP/summarize.py" "$RESULT_DIR" || any_failed=1
-python3 "$EXP/plot.py" "$RESULT_DIR" || true  # 畫圖失敗不影響結果判定
+python3 "$EXP/plot.py" "$RESULT_DIR" || any_failed=1  # 畫不出圖就算失敗，matplotlib 已裝進共用環境（env/requirements.lock）
 exit $any_failed

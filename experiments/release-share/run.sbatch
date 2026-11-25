@@ -107,5 +107,5 @@ for round in 1 2 3; do
 done
 
 python3 "$EXP/summarize.py" "$RESULT_DIR" || any_failed=1
-python3 "$EXP/plot.py" "$RESULT_DIR" || true  # GPU4 沒有 matplotlib，圖在筆電上補畫
+python3 "$EXP/plot.py" "$RESULT_DIR" || any_failed=1  # 畫不出圖就算失敗，matplotlib 已裝進共用環境（env/requirements.lock）
 exit $any_failed
