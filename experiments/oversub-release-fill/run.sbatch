@@ -9,6 +9,9 @@
 #SBATCH --cpus-per-task=64
 #SBATCH --mem=600G
 #SBATCH --time=02:30:00
+# 台灣時間 2026-11-27 05:00 才開始（GPU4 的時鐘是 UTC）：照過去 3 週的紀錄，這個時段別人送 job 最少，
+# 我們佔住 4 張卡的 1 小時 15 分最不會擋到人。時間過了之後再送，會直接開始
+#SBATCH --begin=2026-11-26T21:00:00
 RESULT_DIR=${RESULT_DIR:?RESULT_DIR 沒設定，請透過跑實驗 issue 執行}
 export RUNS="naive:2 heat_t50:3 naive:3"
 exec bash experiments/oversub-release/run.sbatch
