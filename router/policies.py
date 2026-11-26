@@ -17,6 +17,8 @@ author  照作者公開程式（docs/論文與程式差異.md 的 L01、L04、G0
 沒給 MemoryBudget 時（#16 的主實驗、sim/），請求一到就立刻喚醒，不看記憶體。
 給了 MemoryBudget 時（#100 的超賣實驗），三種做法共用同一套喚醒規則：同卡醒著的模型加上它放得下才喚醒；
 放不下就讓同卡手上沒有請求、最久沒收到請求的模型休眠（讓位），讓了還不夠就等，下一輪再試。
+router 喚醒前看實際記憶體（#173）時，若卡上真的放不下，會呼叫 defer_wake 把喚醒退回：模型改回睡著、重新排進等待隊伍，
+retry_s 秒內不再試，免得每 20 毫秒就重試一次。
 MemoryBudget 再給 max_awake_s 時（#112），連續醒著超過這麼久的模型也可以被換下：同卡最早在等的模型要它讓位才放得下，
 就先不送它的新請求（暫停），等它手上送出的請求做完再休眠；沒送的請求留著，它排到等待隊伍最後面。
 
@@ -93,6 +95,7 @@ class Policy:
         self.last_arrival: dict[str, float] = {s.name: 0.0 for s in specs}
         self.awake_since: dict[str, float] = {s.name: 0.0 for s in specs}  # 這次醒來的時間，算連續醒著多久
         self.held: set[str] = set()  # 時間到、等著換下的模型：這一輪不送它的請求
+        self.retry_at: dict[str, float] = {}  # 喚醒被退回的模型（#173）：這個時間之前不再試
         self.pending: dict[str, Pending] = {}
 
     def arrive(self, item: Pending) -> list[str]:
@@ -129,6 +132,17 @@ class Policy:
         self.active[model] -= 1
         if model in self.want_wake and not self._busy(model):
             del self.want_wake[model]  # 送出後還沒醒就被拒絕（#114）：沒有請求要它了，不用喚醒
+
+    def defer_wake(self, model: str, now_s: float, retry_s: float) -> None:
+        """喚醒前發現卡上實際放不下（#173）：當作沒叫醒，retry_s 秒後再照規則試。
+        已經送出、在等它醒來的請求留著，所以它仍算「手上有請求」，會再排進等待隊伍。"""
+        self.awake[model] = False
+        self.retry_at[model] = now_s + retry_s
+        if self._busy(model):
+            self.want_wake.setdefault(model, now_s)
+
+    def _can_try(self, model: str, now_s: float) -> bool:
+        return self.retry_at.get(model, 0.0) <= now_s
 
     def _sent(self, request_id: str) -> Pending:
         item = self.pending.pop(request_id)
@@ -201,7 +215,7 @@ class Policy:
         held, seen = set(), set()
         for name in self._wake_order(now_s):
             gpu = self.specs[name].gpu
-            if gpu in seen:
+            if gpu in seen or not self._can_try(name, now_s):
                 continue
             seen.add(gpu)
             evict = self._make_room(name, self._preemptible(name, now_s)) or []
@@ -212,6 +226,8 @@ class Policy:
         """照 _wake_order 喚醒。放不下就讓同卡閒置最久的模型休眠；讓了還不夠就這輪不動，等有模型閒下來。
         暫停中的模型手上送出的請求都做完了，也可以讓位。"""
         for name in self._wake_order(now_s):
+            if not self._can_try(name, now_s):
+                continue
             drained = {o for o in self.held if self.active[o] == 0}
             # 這輪剛決定喚醒的不讓：router 先休眠再喚醒，同一個模型兩邊都有會變成醒著卻沒算進預算
             evict = self._make_room(name, drained, keep=set(d.wake))

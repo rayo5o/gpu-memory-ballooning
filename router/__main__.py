@@ -9,6 +9,8 @@ router 會寫出 <輸出資料夾>/endpoints.json（每個模型的網址都指�
 endpoints.json 裡標了 asleep 的模型（launch.py 的 sleep_after_start），router 一開始就當它在睡。
 endpoints.json 裡有 backup_of 的是另一張卡上的備份（#114），只有 --policy paper 會用它搬卡；--migration-threshold 見 README。
 --reject-after-s：請求在 router 等超過這麼多秒還沒送進 vLLM，就回 503（太忙）。
+--wake-margin-gib（#173）：喚醒前看卡上實際剩多少記憶體，要有「權重 + 這麼多 GiB」才叫醒，不夠先叫同卡模型還快取，還不夠就稍後再試。
+--idle-release-s（#173）：醒著的模型閒置超過這麼多秒，叫它還一次快取。這兩項都要模型帶 --worker-extension-cls mem_ext.MemExt。
 """
 
 import argparse
@@ -68,6 +70,10 @@ def main() -> None:
     ap.add_argument("--migration-threshold", type=float, default=0,
                     help="搬卡用（#114）：Algorithm 1 的搬移門檻，新卡的 KVPR 要比原卡低超過這個值才搬")
     ap.add_argument("--reject-after-s", type=float, help="請求在 router 等超過這麼多秒還沒送出就回 503（#114）")
+    ap.add_argument("--wake-margin-gib", type=float,
+                    help="#173：喚醒前卡上實際要剩「權重 + 這麼多 GiB」才叫醒；不給就不看實際記憶體")
+    ap.add_argument("--wake-retry-s", type=float, default=1.0, help="#173：實際放不下、喚醒延後時，隔多久再試")
+    ap.add_argument("--idle-release-s", type=float, help="#173：醒著的模型閒置超過這麼多秒就叫它還快取；不給就不還")
     ap.add_argument("--port", type=int, default=18200)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
@@ -85,8 +91,12 @@ def main() -> None:
     for m in endpoints["models"]:
         if not m.get("backup_of"):
             policy.awake[m["name"]] = not m.get("asleep", False)
+    if args.wake_margin_gib is not None and memory is None:
+        ap.error("--wake-margin-gib 要搭配 --usable-gib：沒有預算時請求一到就喚醒，不會延後")
     router = Router(policy, backends, args.out_dir / "events.jsonl", backups=backups,
-                    reject_after_s=args.reject_after_s)
+                    reject_after_s=args.reject_after_s, idle_release_s=args.idle_release_s,
+                    wake_retry_s=args.wake_retry_s,
+                    wake_margin_bytes=None if args.wake_margin_gib is None else int(args.wake_margin_gib * GiB))
     asyncio.run(serve(router, args.port, args.out_dir / "endpoints.json", routed))
 
 

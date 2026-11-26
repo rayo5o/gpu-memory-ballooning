@@ -705,3 +705,146 @@ def test_router_rejects_and_aborts_request_without_first_token_in_time(tmp_path)
     assert policy.active["small-0"] == 0 and policy.waiting_first_token["small-0"] == 0
     events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [e["stage"] for e in events if e["event"] == "reject"] == ["first_token"]
+
+
+# ---- #173：喚醒前看實際記憶體、閒置還快取 ----
+
+def test_defer_wake_retries_only_after_retry_time():
+    n = asleep(NaivePolicy(OVER, 2, BUDGET))
+    n.arrive(Pending("r1", "a", 1, 10, 10))
+    d = n.decide(1)
+    assert d.wake == ["a"] and d.dispatch == ["r1"]
+    n.defer_wake("a", 1, retry_s=1.0)  # router 發現卡上實際放不下
+    assert not n.awake["a"] and "a" in n.want_wake
+    assert n.decide(1.5).wake == []  # 還沒到重試時間
+    assert n.decide(2.0).wake == ["a"]
+
+
+def test_defer_wake_without_requests_does_not_requeue():
+    n = asleep(NaivePolicy(OVER, 2, BUDGET))
+    n.arrive(Pending("r1", "a", 1, 10, 10))
+    n.decide(1)
+    n.finished("a", got_first_token=False)  # 等喚醒時被拒絕
+    n.defer_wake("a", 1, retry_s=1.0)
+    assert not n.awake["a"] and "a" not in n.want_wake
+    assert n.decide(3).wake == []
+
+
+def mem_backend(calls, tag, state, *, freed_gib=0.0):
+    """假的 vLLM：記下 /sleep、/wake_up、/collective_rpc；release 會讓 state["free"] 多出 freed_gib。"""
+    app = fake_backend(calls, tag)
+
+    async def rpc(request):
+        payload = await request.json()
+        calls.append(("rpc-" + payload["method"], tag))
+        state["free"] += int(freed_gib * GiB)
+        return web.json_response({"results": [{"before": {"reserved_mib": 1024 * (2 + freed_gib)},
+                                               "after": {"reserved_mib": 2048}}]})
+
+    app.router.add_post("/collective_rpc", rpc)
+    return app
+
+
+def events_of(tmp_path, name):
+    lines = (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    return [e for e in map(json.loads, lines) if e["event"] == name]
+
+
+def test_router_releases_awake_neighbour_before_waking_when_memory_is_short(tmp_path):
+    calls, state = [], {"free": 8 * GiB}
+
+    async def probe(gpu):
+        return state["free"]
+
+    async def run():
+        runners = await serve_apps({18380: mem_backend(calls, "a", state, freed_gib=10),
+                                    18381: mem_backend(calls, "b", state), 18382: mem_backend(calls, "c", state)})
+        policy = NaivePolicy(OVER, 2, BUDGET)
+        policy.awake["b"] = policy.awake["c"] = False  # a 醒著（但壓測後快取佔著），b 在睡
+        router = Router(policy, {n: f"http://127.0.0.1:{18380 + i}" for i, n in enumerate("abc")},
+                        tmp_path / "events.jsonl", wake_margin_bytes=2 * GiB, mem_probe=probe)
+        runners += await serve_apps({18383: router.app()})
+        try:
+            async with aiohttp.ClientSession() as s:
+                async with s.post("http://127.0.0.1:18383/v1/chat/completions", json=dict(CHAT, model="b")) as r:
+                    status = r.status
+                    await r.text()
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return status
+
+    assert asyncio.run(run()) == 200
+    # b 要 10 + 2 GiB，只剩 8：先叫 a 還快取（多出 10），再叫醒 b
+    assert calls == [("rpc-release", "a"), ("/wake_up", "b"), ("chat", "b")]
+    [check] = events_of(tmp_path, "mem_check")
+    assert check["ok"] and check["released"] == ["a"] and check["free_gib"] == 18 and check["need_gib"] == 12
+    [release] = events_of(tmp_path, "release")
+    assert release["reason"] == "wake" and release["ok"] and release["freed_gib"] == 10
+
+
+def test_router_defers_wake_instead_of_failing_when_memory_stays_short(tmp_path):
+    calls, state = [], {"free": 5 * GiB}
+
+    async def probe(gpu):
+        return state["free"]
+
+    async def run():
+        runners = await serve_apps({18390: mem_backend(calls, "a", state), 18391: mem_backend(calls, "b", state),
+                                    18392: mem_backend(calls, "c", state)})
+        policy = NaivePolicy(OVER, 2, BUDGET)
+        policy.awake["b"] = policy.awake["c"] = False
+        router = Router(policy, {n: f"http://127.0.0.1:{18390 + i}" for i, n in enumerate("abc")},
+                        tmp_path / "events.jsonl", wake_margin_bytes=2 * GiB, wake_retry_s=0.1, mem_probe=probe)
+        runners += await serve_apps({18393: router.app()})
+        try:
+            async with aiohttp.ClientSession() as s:
+                request = asyncio.ensure_future(
+                    s.post("http://127.0.0.1:18393/v1/chat/completions", json=dict(CHAT, model="b")))
+                await asyncio.sleep(0.3)
+                deferred = list(calls)
+                state["free"] = 20 * GiB  # 別的模型睡了，空出來
+                async with await request as r:
+                    status = r.status
+                    await r.text()
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return status, deferred
+
+    status, deferred = asyncio.run(run())
+    assert status == 200
+    # 放不下時絕不硬叫醒，只叫 a 還快取（沒用）；空出來後下一次重試才叫醒
+    assert ("/wake_up", "b") not in deferred and ("rpc-release", "a") in deferred
+    assert calls[-2:] == [("/wake_up", "b"), ("chat", "b")]
+    checks = events_of(tmp_path, "mem_check")
+    assert [c["ok"] for c in checks][-1] is True and not checks[0]["ok"] and len(checks) >= 3
+
+
+def test_router_releases_idle_model_once_per_idle_period(tmp_path):
+    calls, state = [], {"free": 0}
+
+    async def run():
+        runners = await serve_apps({18400: mem_backend(calls, "be", state)})
+        policy = NaivePolicy(SPECS, 2)
+        router = Router(policy, {s.name: "http://127.0.0.1:18400" for s in SPECS}, tmp_path / "events.jsonl",
+                        idle_release_s=0.2)
+        runners += await serve_apps({18401: router.app()})
+        try:
+            await asyncio.sleep(0.4)  # 還沒收過請求：不叫
+            before_any = list(calls)
+            async with aiohttp.ClientSession() as s:
+                for _ in range(2):
+                    async with s.post("http://127.0.0.1:18401/v1/chat/completions",
+                                      json=dict(CHAT, model="small-0")) as r:
+                        await r.text()
+                    await asyncio.sleep(0.6)  # 閒置 0.2 秒叫一次，之後不再叫
+        finally:
+            for runner in reversed(runners):
+                await runner.cleanup()
+        return before_any
+
+    assert asyncio.run(run()) == []
+    assert calls == [("chat", "be"), ("rpc-release", "be"), ("chat", "be"), ("rpc-release", "be")]
+    assert [e["model"] for e in events_of(tmp_path, "release")] == ["small-0", "small-0"]
+    assert all(e["reason"] == "idle" for e in events_of(tmp_path, "release"))

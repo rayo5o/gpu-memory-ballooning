@@ -11,12 +11,20 @@ policy 決定搬時先叫原卡那份休眠，再對調兩個網址，之後的�
 
 給 reject_after_s 時，請求從到達算起超過這麼久還沒回第一個字，就回 503（太忙），不再等：
 還在 router 排隊的直接取消；已經送進 vLLM 的關掉連線，vLLM 會中止它。回了第一個字之後就照常做完。
+
+喚醒前看實際記憶體（#173，給 wake_margin_bytes 時）：喚醒失敗會留下還不回去的記憶體（#172），所以在同卡的鎖裡、真的叫醒之前，
+先問 mem_probe 這張卡還剩多少（預設用 nvidia-smi）。剩下的不到「權重 + wake_margin_bytes」，就叫同卡醒著的模型還快取
+（release：經 /collective_rpc 呼叫 torch.cuda.empty_cache，#78），再看一次；還是不夠就不叫醒，交給 policy.defer_wake 稍後再試。
+閒置還快取（#173，給 idle_release_s 時）：醒著的模型手上沒有請求、距上次有請求進出超過這麼久，就叫它 release 一次，
+下次有請求進出後才會再叫。第一次收到請求之前不叫。release 也在同卡的鎖裡做：它會改變整張卡的剩餘記憶體，跟休眠重疊會出事（#107）。
+這兩項都要模型帶 --worker-extension-cls mem_ext.MemExt（experiments/release-idle/mem_ext.py）。
 """
 
 import asyncio
 import itertools
 import json
 import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import aiohttp
@@ -24,12 +32,36 @@ from aiohttp import web
 
 from .policies import Pending, Policy
 
+MiB = 1024 ** 2
+GiB = 1024 ** 3
+
+
+async def nvidia_smi_free_bytes(gpu: int) -> int | None:
+    """問 nvidia-smi 這張卡還剩多少記憶體。查不到回傳 None。"""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits", "-i", str(gpu),
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(proc.communicate(), 10)
+        used, total = (int(x) for x in out.decode().strip().split(","))
+    except (OSError, ValueError, asyncio.TimeoutError):
+        return None
+    return (total - used) * MiB
+
 
 class Router:
     def __init__(self, policy: Policy, backends: dict[str, str], events_path: Path, *,
                  backups: dict[str, str] | None = None, tick_s: float = 0.02, power_timeout_s: float = 120,
-                 reject_after_s: float | None = None):
+                 reject_after_s: float | None = None, wake_margin_bytes: int | None = None,
+                 idle_release_s: float | None = None, wake_retry_s: float = 1.0,
+                 mem_probe: Callable[[int], Awaitable[int | None]] = nvidia_smi_free_bytes):
         self.policy = policy
+        self.wake_margin_bytes = wake_margin_bytes
+        self.idle_release_s = idle_release_s
+        self.wake_retry_s = wake_retry_s
+        self.mem_probe = mem_probe
+        self.last_activity = {name: 0.0 for name in backends}  # 最後一次有請求進來或做完的時間
+        self.released = {name: True for name in backends}  # 這次閒置已經 release 過；第一次有請求之前也不叫
         self.backends = {name: url.rstrip("/") for name, url in backends.items()}
         self.backups = {name: url.rstrip("/") for name, url in (backups or {}).items()}
         self.reject_after_s = reject_after_s
@@ -92,6 +124,8 @@ class Router:
                 self.log(event="dispatch", requests=decision.dispatch)
             for note in decision.notes:
                 self.log(**note)
+            if self.idle_release_s is not None:
+                self._release_idle()
             self.kick.clear()
             try:
                 await asyncio.wait_for(self.kick.wait(), self.tick_s)
@@ -109,7 +143,67 @@ class Router:
         path = "/wake_up" if action == "wake" else "/sleep?level=1"
         # asyncio.Lock 依等待先後放行，task 照建立順序排隊，所以同卡照 power() 的呼叫順序執行
         async with self.power_locks[gpu]:
+            if action == "wake" and self.wake_margin_bytes is not None and not await self._room_to_wake(model, gpu):
+                self.policy.defer_wake(model, self.now(), self.wake_retry_s)
+                self.kick.set()
+                return
             await self._power_call(model, action, url + path)
+            if action == "wake":
+                self.released[model] = True  # 剛醒來沒有快取可還，等有請求進出後再算閒置
+
+    async def _room_to_wake(self, model: str, gpu: int) -> bool:
+        """卡上真的放得下 model 嗎（#173）。不夠就先叫同卡醒著的模型 release，再看一次。呼叫時已拿著這張卡的鎖。"""
+        need = self.policy.specs[model].weight_bytes + self.wake_margin_bytes
+        free = await self.mem_probe(gpu)
+        released = []
+        if free is None or free < need:
+            for other in self._awake_on(gpu, exclude=model):
+                if await self._release_call(other, self.backends[other], "wake"):
+                    released.append(other)
+            if released:
+                free = await self.mem_probe(gpu)
+        ok = free is not None and free >= need
+        self.log(event="mem_check", model=model, gpu=gpu, ok=ok, released=released, need_gib=round(need / GiB, 2),
+                 free_gib=None if free is None else round(free / GiB, 2))
+        return ok
+
+    def _awake_on(self, gpu: int, exclude: str | None = None) -> list[str]:
+        """這張卡上真的醒著（喚醒已完成、沒在休眠）的模型。"""
+        return [n for n, s in self.policy.specs.items()
+                if s.gpu == gpu and n != exclude and self.policy.awake[n] and self.ready[n].is_set()]
+
+    def _release_idle(self) -> None:
+        now = self.now()
+        for name, spec in self.policy.specs.items():
+            if (self.released[name] or not self.policy.awake[name] or not self.ready[name].is_set()
+                    or self.policy._busy(name) or now - self.last_activity[name] < self.idle_release_s):
+                continue
+            self.released[name] = True
+            task = asyncio.create_task(self._release_when_idle(name, self.backends[name], spec.gpu))
+            self.power_tasks.add(task)
+            task.add_done_callback(self.power_tasks.discard)
+
+    async def _release_when_idle(self, model: str, url: str, gpu: int) -> None:
+        async with self.power_locks[gpu]:
+            # 排隊等鎖的時候可能已經被叫去休眠，或又有請求進來
+            if model in self._awake_on(gpu) and not self.policy._busy(model):
+                await self._release_call(model, url, "idle")
+
+    async def _release_call(self, model: str, url: str, reason: str) -> bool:
+        start = self.now()
+        freed = None
+        try:
+            async with self.session.post(url + "/collective_rpc", json={"method": "release"},
+                                         timeout=aiohttp.ClientTimeout(total=60)) as r:
+                ok = r.status < 300
+                if ok:
+                    result = (await r.json()).get("results", [{}])[0]
+                    freed = round((result["before"]["reserved_mib"] - result["after"]["reserved_mib"]) / 1024, 2)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError, IndexError, TypeError):
+            ok = False
+        self.log(event="release", model=model, reason=reason, ok=ok, freed_gib=freed,
+                 seconds=round(self.now() - start, 4))
+        return ok
 
     async def _power_call(self, model: str, action: str, url: str) -> None:
         start = self.now()
@@ -133,6 +227,7 @@ class Router:
         prompt = payload["messages"][0]["content"]
         # 流量檔的 prompt 是「Hello」重複 prompt_tokens 次，用字數估 token 數
         item = Pending(f"r{next(self.ids)}", model, self.now(), len(prompt.split()), payload.get("max_tokens", 256))
+        self._touch(model)
         future = asyncio.get_running_loop().create_future()
         self.release[item.request_id] = future
         for name in self.policy.arrive(item):
@@ -177,7 +272,13 @@ class Router:
                 return web.json_response({"error": f"後端錯誤：{type(exc).__name__}"}, status=502)
         finally:
             self.policy.finished(model, got_first)
+            self._touch(model)
         return response
+
+    def _touch(self, model: str) -> None:
+        """有請求進出：重新計算閒置時間，下次閒置夠久時再 release。"""
+        self.last_activity[model] = self.now()
+        self.released[model] = False
 
     async def _wait_or_reject(self, item: Pending, future: asyncio.Future) -> bool:
         """等到可以送進 vLLM 就回傳 True；有設 reject_after_s 且等太久就拒絕、回傳 False。"""
