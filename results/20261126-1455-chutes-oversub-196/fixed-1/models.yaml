@@ -1,0 +1,15 @@
+# chutes-oversub 的固定切分（fixed，對照組）用的模型設定（issue #171）。做法跟 #110 的 main-oversub/fixed.yaml 相同：
+# 固定切分不能讓模型休眠，一張卡只放得下 1 個 7B（0.6）+ 1 個 3B（0.3），每張卡選 traces/chutes-4gpu.jsonl 裡請求最多的：
+#   第 0 張：large-0（778 個請求）、small-3（33 個）；不放 large-3（37）、small-0（19）
+#   第 1 張：large-1（145 個）、small-2（31 個）；不放 large-2（46）、small-1（23）
+# 選出的模型跟 #110 相同（兩份流量檔都照請求數排名命名），但這份流量集中在 large-0，
+# 沒有模型服務的只有 125 個請求（全部 1,112 個的 11%），#110 是 421 個（38%）。run.sbatch 讓它們指向沒有服務的網址，重播時直接算失敗。
+# run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, gpu_memory_utilization: 0.6}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, gpu_memory_utilization: 0.3}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, gpu_memory_utilization: 0.6}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, gpu_memory_utilization: 0.3}
