@@ -19,7 +19,7 @@ python traces/chutes/fetch.py     # 下載第 0 個檔案的三個欄位，約 9
 python traces/chutes/analyze.py   # 約 1 到 2 分鐘，輸出 figures/ 的 3 張圖和 summary.json
 ```
 
-`--shard` 換別段時間，`--top` 改分析的模型數。分析一次只讀一個模型的請求，記憶體用量控制在 3 GB 以內。
+`--shard` 換別段時間，`--top` 改分析的模型數。`fetch.py --tokens` 另外下載 token 數，給 `traces/chutes_trace.py` 做重播用的流量檔（#171，見 [../README.md](../README.md)）。分析一次只讀一個模型的請求，記憶體用量控制在 3 GB 以內。
 
 ## 做了什麼
 

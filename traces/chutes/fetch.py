@@ -9,6 +9,7 @@
 用法：
   python traces/chutes/fetch.py            # 預設抓第 0 個檔案
   python traces/chutes/fetch.py --shard 22 # 抓年中的一段
+  python traces/chutes/fetch.py --tokens   # 另外抓 API 種類與輸入、輸出 token 數，給 make_trace.py 做重播用的流量檔（#171）
 
 需要 duckdb（pip install duckdb）。輸出在 traces/chutes/data/，不進 repo。
 """
@@ -25,17 +26,20 @@ DATA = Path(__file__).resolve().parent / "data"
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--shard", type=int, default=0, help="第幾個檔案（0 到 44）")
+    ap.add_argument("--tokens", action="store_true",
+                    help="多抓 function_name、it（輸入 token）、ot（輸出 token），存成 requests-<檔號>-tokens.parquet")
     args = ap.parse_args()
 
     DATA.mkdir(parents=True, exist_ok=True)
-    out = DATA / f"requests-{args.shard:05d}.parquet"
+    suffix, columns = ("-tokens", "chute_id, function_name, started_at, it, ot") if args.tokens else         ("", "chute_id, started_at, completed_at")
+    out = DATA / f"requests-{args.shard:05d}{suffix}.parquet"
     con = duckdb.connect()
     con.execute("INSTALL httpfs; LOAD httpfs;")
 
     t = time.time()
     src = f"{HF}/trace/train-{args.shard:05d}-of-00045.parquet"
     con.execute(f"""
-        COPY (SELECT chute_id, started_at, completed_at FROM '{src}')
+        COPY (SELECT {columns} FROM '{src}')
         TO '{out.as_posix()}' (FORMAT parquet, COMPRESSION zstd)
     """)
     n = con.execute(f"SELECT count(*) FROM '{out.as_posix()}'").fetchone()[0]
