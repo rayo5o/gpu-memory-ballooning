@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from router.__main__ import MODEL_TABLE  # noqa: E402
 from sim.engine import (  # noqa: E402
     REQUEST_OVERHEAD_S, STEP_OVERHEAD_S, WAKE_S, GiB, ModelCfg, SimConfig, Simulation, TraceReq, simulate, summarize,
 )
@@ -19,8 +20,8 @@ def one_model(kv_tokens: int = 100_000, resident: bool = True) -> list[ModelCfg]
 def test_single_request_ttft_is_one_prefill_step():
     stats = simulate(SimConfig("kvcached"), one_model(), [TraceReq("1", "m", 0.0, 2000, 3)])
     out = stats.outcomes[0]
-    # 1.5B 的 prefill 速度是 20,000 token/s（router/__main__.py 的 MODEL_TABLE）
-    assert out.ttft_s == pytest.approx(STEP_OVERHEAD_S[LARGE] + 2000 / 20000 + REQUEST_OVERHEAD_S)
+    # 1.5B 的 prefill 速度見 router/__main__.py 的 MODEL_TABLE
+    assert out.ttft_s == pytest.approx(STEP_OVERHEAD_S[LARGE] + 2000 / MODEL_TABLE[LARGE][2] + REQUEST_OVERHEAD_S)
     assert out.finish_s > out.ttft_s - REQUEST_OVERHEAD_S
 
 

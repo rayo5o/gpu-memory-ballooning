@@ -24,11 +24,11 @@ from .server import Router
 GiB = 1024 ** 3
 
 # 權重大小與每個 token 的 KV 大小由 Qwen2.5 的 config 算出（bf16，層數 × KV head × head 維度 × K、V 兩份 × 2 bytes）。
-# prefill 速度：3B、7B 是 RTX 5090 上的實測值（#102 oversub-prep，單一請求、時間對輸入長度的迴歸斜率）；
-# 0.5B、1.5B 還是估計值，見 README
+# prefill 速度都是 RTX 5090 上的實測值（單一請求、時間對輸入長度的迴歸斜率）：
+# 3B、7B 來自 #102 oversub-prep，0.5B、1.5B 來自 #170 prefill-small
 MODEL_TABLE = {
-    "Qwen/Qwen2.5-0.5B-Instruct": (0.92 * GiB, 24 * 2 * 64 * 2 * 2, 40000),
-    "Qwen/Qwen2.5-1.5B-Instruct": (2.88 * GiB, 28 * 2 * 128 * 2 * 2, 20000),
+    "Qwen/Qwen2.5-0.5B-Instruct": (0.92 * GiB, 24 * 2 * 64 * 2 * 2, 224000),
+    "Qwen/Qwen2.5-1.5B-Instruct": (2.88 * GiB, 28 * 2 * 128 * 2 * 2, 75600),
     "Qwen/Qwen2.5-3B-Instruct": (5.75 * GiB, 36 * 2 * 128 * 2 * 2, 34800),
     "Qwen/Qwen2.5-7B-Instruct": (14.2 * GiB, 28 * 4 * 128 * 2 * 2, 16000),
 }
