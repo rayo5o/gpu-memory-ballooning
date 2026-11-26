@@ -1,0 +1,24 @@
+# oversub-release（issue #173）用的模型設定：跟 experiments/oversub-migrate/models.yaml 相同（16 個模型、每卡 2 個 7B + 2 個 3B），
+# 只多加 --worker-extension-cls mem_ext.MemExt，router 才能叫模型還快取（experiments/release-idle/mem_ext.py，run.sbatch 會設 PYTHONPATH）。
+# run.sbatch 會把 gpu 0 到 3 換成 Slurm 分到的四張卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-0, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-7, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-7, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-1, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-6, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-6, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-2, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-5, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-5, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-3, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: large-4, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}
+  - {name: small-4, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode", "--worker-extension-cls", "mem_ext.MemExt"]}

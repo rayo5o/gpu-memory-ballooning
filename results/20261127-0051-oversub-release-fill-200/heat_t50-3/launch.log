@@ -1,0 +1,80 @@
+[21:27:25] large-3 就緒：GPU 3，port 52812
+[21:27:25] large-2 就緒：GPU 2，port 52808
+[21:27:25] large-0 就緒：GPU 0，port 52800
+[21:27:27] large-1 就緒：GPU 1，port 52804
+[21:27:40] large-0 已休眠
+[21:27:41] large-2 已休眠
+[21:27:41] large-3 已休眠
+[21:27:43] large-1 已休眠
+[21:28:13] small-3 就緒：GPU 3，port 52813
+[21:28:14] small-0 就緒：GPU 0，port 52801
+[21:28:15] small-1 就緒：GPU 1，port 52805
+[21:28:15] small-2 就緒：GPU 2，port 52809
+[21:28:19] small-3 已休眠
+[21:28:20] small-0 已休眠
+[21:28:21] small-1 已休眠
+[21:28:21] small-2 已休眠
+Exception in thread Thread-2 (start_gpu):
+Traceback (most recent call last):
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 190, in start_gpu
+    if not self.start_one(m):
+           ^^^^^^^^^^^^^^^^^
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 175, in start_one
+    if healthy(m["port"]):
+       ^^^^^^^^^^^^^^^^^^
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 127, in healthy
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 515, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 532, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 1386, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/urllib/request.py", line 1361, in do_open
+    r = h.getresponse()
+        ^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/http/client.py", line 1478, in getresponse
+    response.begin()
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/http/client.py", line 343, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/work/ray/vt-final/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/http/client.py", line 325, in _read_status
+    raise BadStatusLine(line)
+http.client.BadStatusLine: GET /health HTTP/1.1
+
+[21:28:55] large-4 就緒：GPU 3，port 52814
+[21:28:55] large-5 就緒：GPU 2，port 52810
+[21:28:56] large-7 就緒：GPU 0，port 52802
+[21:29:12] large-4 已休眠
+[21:29:12] large-5 已休眠
+[21:29:13] large-7 已休眠
+[21:29:46] small-4 就緒：GPU 3，port 52815
+[21:29:46] small-5 就緒：GPU 2，port 52811
+[21:29:47] small-7 就緒：GPU 0，port 52803
+[21:29:51] small-4 已休眠
+[21:29:51] small-5 已休眠
+[21:29:52] small-7 已休眠
+Traceback (most recent call last):
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 278, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 264, in main
+    launcher.write_endpoints()
+  File "/work/ray/actions-runner/_work/gpu-memory-ballooning/gpu-memory-ballooning/launch/launch.py", line 206, in write_endpoints
+    "url": f"http://127.0.0.1:{m['port']}", "pid": self.procs[m["name"]].pid,
+                                                   ~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'small-6'
