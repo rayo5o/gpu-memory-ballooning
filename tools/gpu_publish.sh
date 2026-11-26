@@ -65,6 +65,16 @@ $closes"); then
   exit 1
 fi
 
+# PR 一開成就把 tools/gpu_run.sh 記的待辦標成完成，tools/gpu_recover.sh 才不會再開一次。
+# 暫存的結果已經在 PR 裡（大檔在 $big_dir），可以刪掉
+jobs_dir=${JOBS_DIR:-/work/ray/vt-final/gpu-jobs}
+base=$(basename "$result_dir")
+if [ -f "$jobs_dir/pending/$base.env" ]; then
+  mkdir -p "$jobs_dir/done"
+  mv "$jobs_dir/pending/$base.env" "$jobs_dir/done/"
+  rm -rf "${jobs_dir:?}/data/$base"
+fi
+
 if [ -n "$issue" ]; then
   log=$(ls "$result_dir"/slurm-*.out 2>/dev/null | head -1 || true)
   tail_txt="（沒有 Slurm 輸出檔）"

@@ -1,0 +1,37 @@
+name: gpu-recover
+
+# 接手 gpu.yml 中途死掉的實驗：Slurm job 跑完了，但等它的 workflow 已經不在（例如 runner 被系統強制關掉，#196），
+# 結果就不會開成 PR。這裡每 30 分鐘在 GPU4 檢查一次，細節見 tools/gpu_recover.sh。
+# runner 只有一個，gpu.yml 在等 job 時這裡會排隊，等到輪到時原本的流程一定已經結束或死掉
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+# 同時最多一個在跑、一個在排隊，runner 忙的時候不會堆一長串
+concurrency:
+  group: gpu-recover
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, gpu4]
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 把 ~/.local/bin 加進 PATH（GPU4 的 gh 裝在這裡，runner 預設找不到）
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: 接手沒發佈的結果
+        run: bash tools/gpu_recover.sh

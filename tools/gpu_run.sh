@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # 在 GPU4 上送出實驗的 Slurm job，等它跑完。給 .github/workflows/gpu.yml 用。
 # 用法：bash tools/gpu_run.sh <腳本路徑> <結果目錄>
+#
+# 結果先寫到 runner 工作目錄以外的 $JOBS_DIR/data/，跑完才複製回 <結果目錄>。原因：runner 若在等待中被關掉（#196 遇過
+# 機器記憶體不足被強制關掉），下一次 checkout 會清掉工作目錄裡沒進 git 的檔案。同時在 $JOBS_DIR/pending/ 記下這個 job，
+# 讓 tools/gpu_recover.sh 在原本的 workflow 死掉時接手開 PR。
 set -euo pipefail
 script=$1
 result_dir=$2
-mkdir -p "$result_dir"
+jobs_dir=${JOBS_DIR:-/work/ray/vt-final/gpu-jobs}
+base=$(basename "$result_dir")
+data="$jobs_dir/data/$base"
+mkdir -p "$data" "$jobs_dir/pending"
 
 note() {
   [ -z "${ISSUE:-}" ] && return 0
@@ -13,21 +20,20 @@ note() {
 
 # GH_TOKEN 不能帶進 Slurm job：實驗腳本不需要它，也不該拿得到
 jobid=$(env -u GH_TOKEN sbatch --parsable \
-  --export=ALL,RESULT_DIR="$PWD/$result_dir" \
-  --output="$PWD/$result_dir/slurm-%j.out" \
+  --export=ALL,RESULT_DIR="$data" \
+  --output="$data/slurm-%j.out" \
   "$script")
 echo "已送出 Slurm job $jobid"
+
+# 欄位值都來自 tools/gpu_job.py 檢查過的格式（路徑、數字），沒有空白或換行
+cat > "$jobs_dir/pending/$base.env" <<EOF
+jobid=$jobid
+script=$script
+name=$(basename "$(dirname "$script")")
+result_dir=$result_dir
+issue=${ISSUE:-}
+run_id=${GITHUB_RUN_ID:-}
+EOF
 note "已在 GPU4 送出 Slurm job \`$jobid\`。排隊加執行完成後，結果會以 PR 回來。"
 
-# 每分鐘看一次 job 還在不在佇列裡，離開後用 sacct 查結束狀態
-while squeue -h -j "$jobid" 2>/dev/null | grep -q .; do sleep 60; done
-state=$(sacct -n -X -j "$jobid" -o State 2>/dev/null | head -1 | tr -d ' ' || true)
-echo "job $jobid 結束，狀態：${state:-未知}"
-echo "$jobid ${state:-UNKNOWN}" > "$result_dir/job.txt"
-
-# job 正常結束不代表數據對（例如壓測工具有請求失敗也回報成功），所以再跑實驗自己的 check.py。
-# 兩個都過才算完成；檢查結果存在 check.txt，會貼到 issue 留言
-check_ok=0
-python3 "$(dirname "$script")/check.py" "$result_dir" > "$result_dir/check.txt" 2>&1 && check_ok=1
-echo "check.py：$(tail -1 "$result_dir/check.txt")"
-[ "${state:-}" = "COMPLETED" ] && [ "$check_ok" = 1 ]
+exec bash "$(dirname "$0")/gpu_wait.sh" "$jobid" "$script" "$result_dir"
