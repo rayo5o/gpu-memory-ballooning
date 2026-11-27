@@ -18,6 +18,7 @@
   python3 launch/launch.py launch/models.yaml --out-dir /tmp/launch-test --fake
 """
 import argparse
+import http.client
 import json
 import os
 import signal
@@ -123,10 +124,11 @@ def put_to_sleep(port: int, timeout: float) -> bool:
 
 
 def healthy(port: int) -> bool:
+    # port 上可能是別的程式（例如先開的 vLLM 內部連線，#134），回的不是 HTTP，也當成還沒好（#173 補跑時因此整個當掉）
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
             return r.status == 200
-    except OSError:
+    except (OSError, http.client.HTTPException):
         return False
 
 
@@ -187,7 +189,12 @@ class Launcher:
     def start_gpu(self, models: list[dict]) -> None:
         # 同一張卡上一個一個開：vLLM 啟動時會量剩餘記憶體，同時開會互相干擾
         for m in models:
-            if not self.start_one(m):
+            try:
+                ok = self.start_one(m)
+            except Exception as e:  # 沒接住的錯誤要算失敗，不然這張卡剩下的模型沒開，卻當成全部開好了
+                self.fail(f"{m['name']} 啟動時出錯：{e!r}，見 server_{m['name']}.log")
+                return
+            if not ok:
                 return
 
     def start_all(self) -> bool:
