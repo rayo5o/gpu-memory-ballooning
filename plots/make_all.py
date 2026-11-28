@@ -402,10 +402,14 @@ def plot_main_maxawake(result_dir: Path, out_dir: Path) -> list[Path]:
 HEAT = {"heat_t20": ("#c4adf0", "門檻 20%"), "heat_t50": ("#8f63de", "門檻 50%"), "heat_t100": ("#5a2fb0", "門檻 100%")}
 
 
-def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, int], out_dir: Path) -> Path:
-    """4、8 倍速每個模型的 2 秒達標比例。模型照卡分組、同卡請求多的在前，看最忙的模型有沒有醒著。"""
-    bars = [("fixed", SERIES[1], "固定切分"), ("naive", SERIES[0], "單純隨用隨借")]
-    bars += [(m, color, f"照熱度讓位，{label}") for m, (color, label) in HEAT.items()]
+def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, int], out_dir: Path, *,
+                        bars: list[tuple[str, str, str]] | None = None,
+                        fixed_note: str = "固定切分把每張卡最忙的 7B、3B 放上卡") -> Path:
+    """4、8 倍速每個模型的 2 秒達標比例。模型照卡分組、同卡請求多的在前，看最忙的模型有沒有醒著。
+    bars 是 [(做法, 顏色, 圖例名稱)]，沒給就畫固定切分、單純隨用隨借和三種熱度門檻。"""
+    if bars is None:
+        bars = [("fixed", SERIES[1], "固定切分"), ("naive", SERIES[0], "單純隨用隨借")]
+        bars += [(m, color, f"照熱度讓位，{label}") for m, (color, label) in HEAT.items()]
     bars = [b for b in bars if b[0] in modes]
     models = sorted(counts, key=lambda m: (gpu_of.get(m, 0), -counts[m]))
     fig, axes = plt.subplots(2, 1, figsize=(max(11, 0.75 * len(models)), 6.4), sharex=True)
@@ -429,7 +433,7 @@ def plot_heat_per_model(modes: dict, counts: dict[str, int], gpu_of: dict[str, i
     fig.suptitle("每個模型的達標比例：最忙的模型有沒有醒著", x=0.02, ha="left", color=TEXT)
     fig.tight_layout()
     cards = "虛線左邊是第 1 張卡、右邊是第 2 張卡" if len(gpus) == 2 else f"虛線分開 {len(gpus)} 張卡，由左到右是第 1 到第 {len(gpus)} 張"
-    fig.text(0.98, 0.99, f"{cards}\n固定切分把每張卡最忙的 7B、3B 放上卡",
+    fig.text(0.98, 0.99, f"{cards}\n{fixed_note}",
              ha="right", va="top", fontsize=8, color=TEXT_MUTED)
     return save(fig, out_dir / "per_model.png")
 
@@ -484,6 +488,24 @@ def plot_oversub_heat(result_dir: Path, out_dir: Path) -> list[Path]:
                      notes=("單純隨用隨借與照熱度讓位都是每卡 20 GiB", "固定切分取 #114，只算放上卡的請求"))
 
 
+def plot_many_small(result_dir: Path, out_dir: Path) -> list[Path]:
+    """每卡 8 個 1.5B、同時醒得了 4 個（#174）。四種做法在同一份結果裡；照熱度讓位的門檻是 50%，沿用 heat_t50 的顏色。"""
+    modes = data.load_replay_results(result_dir)
+    styles = {m: (*MAIN_MODES[m], "-") for m in ("fixed", "naive", "paper")}
+    styles["heat"] = (HEAT["heat_t50"][0], "P", "照熱度讓位，門檻 50%", "-")
+    made = plot_main(modes, out_dir, attainment_min=0, styles=styles, notes_y=(0.06, 0.08),
+                     title="同卡醒著 4 個模型（每卡 8 個 1.5B）：論文排程仍跟單純隨用隨借重疊",
+                     notes=("單純隨用隨借與論文排程的線重疊", "固定切分只算放上卡的請求"))
+    endpoints = json.loads(next(result_dir.glob("heat-1/endpoints.json")).read_text(encoding="utf-8"))
+    gpu_order = sorted({int(m["gpu"]) for m in endpoints["models"]})
+    gpu_of = {m["name"]: gpu_order.index(int(m["gpu"])) for m in endpoints["models"]}
+    bars = [(m, styles[m][0], styles[m][2]) for m in ("fixed", "naive", "paper", "heat")]
+    made.append(plot_heat_per_model(data.load_per_model(result_dir), data.request_counts(result_dir / "trace.jsonl"),
+                                    gpu_of, out_dir, bars=bars,
+                                    fixed_note="固定切分每張卡放 7 個，不放請求最少的 small-0、small-1"))
+    return made
+
+
 def make_replay_capacity_gb() -> float:
     return data.make_replay.RTX5090_MIB / data.MIB_PER_GB
 
@@ -509,6 +531,7 @@ PLOTTERS = {
     "main-heat": plot_main_heat,
     "amd-heat": plot_amd_heat,
     "oversub-heat": plot_oversub_heat,
+    "many-small": plot_many_small,
     "switch-cost": plot_switch_cost,
 }
 

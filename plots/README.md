@@ -62,5 +62,7 @@ python3 plots/thresholds.py --plot    # 另外畫 plots/thresholds/5090x2.png、
 | amd-heat | `per_model.png` | 同 main-heat，16 個模型、4 張卡 |
 | oversub-heat | `main_attainment.png` | 4 張 5090 每卡 20 GiB 照熱度讓位，跟同預算的單純隨用隨借、#114 的固定切分畫在同一張 |
 | oversub-heat | `per_model.png` | 同 main-heat，16 個模型、4 張卡 |
+| many-small | `main_attainment.png` | 每卡 8 個 1.5B、同時醒 4 個：固定切分、單純隨用隨借、論文排程、照熱度讓位在 1 到 8 倍速的達標比例與 p95 |
+| many-small | `per_model.png` | 同 main-heat，16 個 1.5B、2 張卡，四種做法並排 |
 | switch-cost | `switch_time.png` | 模型換到另一張卡的六種做法各要幾秒，和原地喚醒、冷啟動畫在一起 |
 | switch-cost | `backup_memory.png` | 新卡上的備份睡著時佔多少主記憶體和卡上記憶體 |
