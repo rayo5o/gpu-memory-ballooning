@@ -27,6 +27,7 @@ MODEL=Qwen/Qwen2.5-1.5B-Instruct
 RATE=${RATE:-6}            # 每個模型每秒幾個請求
 DURATION=${DURATION:-180}  # 送請求的秒數
 LIMIT_AT=${LIMIT_AT:-90}   # 負載開始後第幾秒調上限
+TRACE_ARGS=${TRACE_ARGS:-}  # 額外傳給 gen_trace.py 的參數（kvctl-limit-drop 用來讓 A 中途降載）
 PORT_A=$((20000 + SLURM_JOB_ID % 10000 * 2))
 PORT_B=$((PORT_A + 1))
 any_failed=0
@@ -34,8 +35,8 @@ any_failed=0
 # 流量檔約 25 MB，放節點暫存區、不進結果（亂數種子固定，gen_trace.py 隨時能重新產生一樣的檔案）
 TRACE=$(mktemp --suffix=.jsonl)
 trap 'rm -f "$TRACE"' EXIT
-python3 "$EXP/gen_trace.py" "$TRACE" --rate "$RATE" --duration "$DURATION" | tee "$RESULT_DIR/trace.txt" || exit 1
-echo "RATE=$RATE DURATION=$DURATION LIMIT_AT=$LIMIT_AT MODEL=$MODEL" > "$RESULT_DIR/settings.txt"
+python3 "$EXP/gen_trace.py" "$TRACE" --rate "$RATE" --duration "$DURATION" $TRACE_ARGS | tee "$RESULT_DIR/trace.txt" || exit 1
+echo "RATE=$RATE DURATION=$DURATION LIMIT_AT=$LIMIT_AT TRACE_ARGS=$TRACE_ARGS MODEL=$MODEL" > "$RESULT_DIR/settings.txt"
 
 mark() { echo "$(date +%s.%N) $2" >> "$1/phases.txt"; }
 
