@@ -1,0 +1,28 @@
+# many-small 的動態做法（naive、paper、heat）用的模型設定（issue #174）：16 個 1.5B 擠在 2 張卡，每卡 8 個。
+# 名稱沿用 traces/real-8gpu.jsonl（large-*、small-* 只是流量裡的名字，這裡全部是 1.5B）。第 0 張放編號 0、3、4、7，
+# 第 1 張放 1、2、5、6，兩張卡的請求數接近（663 對 717 個）。
+# 預算（run.sbatch 的 USABLE_GIB=16）由 #216 many-small-prep 實測決定：8 個全睡著佔 11.4 GiB（用過後 13.6），
+# 每叫醒一個多 3.2 GiB，4 個醒著壓測最高 27.6 GiB。router 每個算 2.88 + 0.5 = 3.38 GiB，4 個 13.5 放得下、5 個 16.9 放不下。
+# 開 kvcached 與休眠模式，每個模型就緒後立刻休眠才開得了下一個；之後由 router 決定誰醒著。
+# run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-7, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-7, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
