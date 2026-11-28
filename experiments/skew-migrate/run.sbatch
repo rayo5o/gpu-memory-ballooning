@@ -15,6 +15,9 @@
 #SBATCH --cpus-per-task=64
 #SBATCH --mem=600G
 #SBATCH --time=06:00:00
+# 台灣時間 2026-11-29 05:00 才開始（GPU4 的時鐘是 UTC）：照過去 3 週別人的 job 紀錄，05:00 起 4 小時別人平均只用 1.8 張卡、
+# 新送 job 的人最少（平均 4.2 人），我們佔滿 4 張卡約 3.6 小時最不會擋到人。時間過了之後再送會直接開始
+#SBATCH --begin=2026-11-28T21:00:00
 set -uo pipefail  # 不用 -e：某一輪失敗也要記下來，繼續跑下一輪
 
 RESULT_DIR=${RESULT_DIR:?RESULT_DIR 沒設定，請透過跑實驗 issue 執行}
