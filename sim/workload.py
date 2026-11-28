@@ -2,10 +2,12 @@
 
 calibration_*  照 #16 主實驗：8 個模型擠在 2 張卡，重播 traces/real-4gpu.jsonl。
 scaled_*       放大到更多張卡：把 real-4gpu 的 8 條模型流量各複製多份、每份把時間錯開，模型大小混用 0.5B 到 7B。
+oversub_*      照超賣實驗（#169）：直接讀 experiments/ 裡真機用的模型設定檔，每卡 2 個 7B + 2 個 3B。
 """
 
 import json
 import random
+import re
 from pathlib import Path
 
 from router.__main__ import MODEL_TABLE
@@ -22,6 +24,18 @@ CALIBRATION_GPU = {"large-0": 0, "small-0": 0, "large-3": 0, "small-3": 0,
                    "large-1": 1, "small-1": 1, "large-2": 1, "small-2": 1}
 # #16 fixed 模式每個模型切 16%（gpu_memory_utilization: 0.16）
 FIXED_FRACTION = 0.16
+
+REAL_8GPU = ROOT / "traces" / "real-8gpu.jsonl"
+EXPERIMENTS = ROOT / "experiments"
+# 超賣實驗的設定：(流量檔, 動態做法的模型設定, 固定切分的模型設定, 有備份的模型設定)
+OVERSUB_SETUPS = {
+    "5090x2": (REAL_4GPU, "main-oversub/models.yaml", "main-oversub/fixed.yaml", None),  # #110、#152
+    "5090x4": (REAL_8GPU, "oversub-migrate/models.yaml", "oversub-migrate/fixed.yaml",
+               "oversub-migrate/migrate.yaml"),  # #146、#164
+}
+# 固定切分 7B 切 0.6、3B 切 0.3 時 vLLM 回報的 KV 容量（#110、#140 的 fixed-1 啟動紀錄）
+OVERSUB_FIXED_KV = {BIG: 65_536, MID: 75_920}
+_MODEL_LINE = re.compile(r"\{name: ([^,}]+), model: ([^,}]+), gpu: (\d+)(?:, backup_of: ([^,}]+))?")
 
 
 def load_trace(path: Path = REAL_4GPU, time_scale: float = 1.0) -> list[TraceReq]:
@@ -119,3 +133,34 @@ def scaled_models(trace: list[TraceReq], n_gpus: int, overhead_bytes: float = 1 
             kv = int(share // MODEL_TABLE[hf][1]) // BLOCK_TOKENS * BLOCK_TOKENS if n in resident else 0
             models.append(ModelCfg(n, hf, g, n in resident, kv))
     return models
+
+
+def read_models(rel_path: str) -> list[tuple[str, str, int, str | None]]:
+    """讀 experiments/ 底下的模型設定檔，回傳每個模型的 (名稱, 模型, 卡, 是誰的備份)。設定檔每個模型一行 {name: ..., model: ..., gpu: ...}。"""
+    rows = []
+    for line in (EXPERIMENTS / rel_path).read_text(encoding="utf-8").splitlines():
+        match = _MODEL_LINE.search(line)
+        if match and not line.lstrip().startswith("#"):
+            name, hf, gpu, backup_of = match.groups()
+            rows.append((name.strip(), hf.strip(), int(gpu), backup_of.strip() if backup_of else None))
+    return rows
+
+
+def oversub_models(setup: str, fixed: bool = False, backups: bool = False) -> list[ModelCfg]:
+    """超賣實驗的模型。動態做法：全部模型一開始都睡著（launch.py 的 sleep_after_start），由 router 決定誰醒；
+    backups=True 時照 migrate.yaml 記下哪些模型在別張卡有備份。fixed：fixed.yaml 列的模型常駐、KV 容量固定，
+    其他模型沒有放上卡（resident=False），請求算失敗。"""
+    _, models_path, fixed_path, backup_path = OVERSUB_SETUPS[setup]
+    every = read_models(models_path)
+    if fixed:
+        placed = {name: gpu for name, _, gpu, _ in read_models(fixed_path)}
+        return [ModelCfg(name, hf, placed.get(name, gpu), name in placed, OVERSUB_FIXED_KV[hf] if name in placed else 0)
+                for name, hf, gpu, _ in every]
+    backup_gpu = {}
+    if backups:
+        backup_gpu = {of: gpu for _, _, gpu, of in read_models(backup_path) if of is not None}
+    return [ModelCfg(name, hf, gpu, resident=False, backup_gpu=backup_gpu.get(name)) for name, hf, gpu, _ in every]
+
+
+def oversub_trace(setup: str, time_scale: float) -> list[TraceReq]:
+    return load_trace(OVERSUB_SETUPS[setup][0], time_scale)

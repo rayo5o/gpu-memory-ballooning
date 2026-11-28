@@ -6,10 +6,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from router.__main__ import MODEL_TABLE  # noqa: E402
 from sim.engine import (  # noqa: E402
-    REQUEST_OVERHEAD_S, STEP_OVERHEAD_S, WAKE_S, GiB, ModelCfg, SimConfig, Simulation, TraceReq, simulate, summarize,
+    REQUEST_OVERHEAD_S, SLEEP_S, STEP_OVERHEAD_S, WAKE_S, GiB, ModelCfg, SimConfig, Simulation, TraceReq, simulate,
+    summarize,
 )
 from sim.workload import (  # noqa: E402
-    LARGE, SMALL, calibration_models, fixed_kv_tokens, load_trace, scaled_models, scaled_trace,
+    BIG, LARGE, MID, SMALL, calibration_models, fixed_kv_tokens, load_trace, oversub_models, scaled_models, scaled_trace,
 )
 
 
@@ -155,3 +156,88 @@ def test_paper_migrate_makes_room_instead_of_waiting():
     trace = [TraceReq("1", "a", 0.0, 100, 5), TraceReq("2", "b", 1.0, 100, 5)]
     stats = simulate(SimConfig("paper-migrate"), models, trace)
     assert stats.outcomes[1].ttft_s < 1
+
+
+# ---- 超賣（#169）----
+
+def two_big(reject_after_s=None, mode="naive", **extra) -> tuple[list[ModelCfg], SimConfig]:
+    """一張卡兩個 7B，每卡預算 22 GiB 只放得下一個醒著，跟超賣實驗一樣一開始都睡著。"""
+    models = [ModelCfg("a", BIG, 0, resident=False), ModelCfg("b", BIG, 0, resident=False)]
+    return models, SimConfig(mode, usable_bytes=22 * GiB, reject_after_s=reject_after_s, **extra)
+
+
+def test_budget_lets_idle_model_yield_and_power_ops_take_turns():
+    models, cfg = two_big()
+    stats = simulate(cfg, models, [TraceReq("1", "a", 0.0, 100, 3), TraceReq("2", "b", 0.1, 100, 3)])
+    a, b = stats.outcomes
+    assert a.ttft_s == pytest.approx(WAKE_S[BIG], abs=0.1)
+    # b 要等 a 做完、閒下來才讓位：a 休眠做完才開始喚醒 b，同一張卡的休眠、喚醒不重疊
+    assert b.ttft_s > a.finish_s - b.arrival_s + SLEEP_S[BIG] + WAKE_S[BIG] - 0.05
+    assert (stats.wakes, stats.sleeps, stats.overcommits) == (2, 1, 0)
+
+
+def test_budget_never_wakes_both_big_models_together():
+    models, cfg = two_big()
+    sim = Simulation(cfg, models, [TraceReq(str(i), "ab"[i % 2], i * 0.05, 100, 50) for i in range(40)])
+    awake_both = []
+    orig = sim._run_power
+
+    def check(gpu):
+        orig(gpu)
+        awake_both.append(all(m.awake for m in sim.models.values()))
+    sim._run_power = check
+    sim.run()
+    assert not any(awake_both)
+
+
+def test_reject_after_s_gives_up_on_request_stuck_behind_busy_model():
+    # a 的長請求佔著卡約 20 秒，b 等不到喚醒；1 秒後拒絕，算未達標
+    models, cfg = two_big(reject_after_s=1)
+    stats = simulate(cfg, models, [TraceReq("1", "a", 0.0, 100, 2000), TraceReq("2", "b", 0.1, 100, 3)])
+    a, b = stats.outcomes
+    assert a.ttft_s is not None and b.ttft_s is None
+    assert stats.rejected == 1 and summarize(stats, 2.0)["rejected"] == 1
+
+
+def test_heat_needs_budget_and_budget_rejects_unsupported_modes():
+    with pytest.raises(ValueError):
+        Simulation(SimConfig("heat"), one_model(), [])
+    with pytest.raises(ValueError):
+        Simulation(SimConfig("kvcached", usable_bytes=22 * GiB), one_model(), [])
+
+
+def test_heat_runs_with_budget():
+    models, cfg = two_big(mode="heat", heat_threshold=0.5)
+    trace = [TraceReq(str(i), "a" if i < 5 else "b", i * 0.2, 100, 20) for i in range(30)]
+    stats = simulate(cfg, models, trace)
+    assert all(o.ttft_s is not None for o in stats.outcomes)
+
+
+def test_budget_migrate_keeps_weights_on_old_gpu_until_sleep_finishes():
+    models = [ModelCfg("a", BIG, 0, resident=False, backup_gpu=1), ModelCfg("b", MID, 1, resident=False)]
+    sim = Simulation(SimConfig("paper", usable_bytes=22 * GiB), models, [])
+    a = sim.models["a"]
+    a.awake = True
+    sim._power(a, "sleep")
+    sim._migrate_budget(a, 0, 1)
+    footprint = a.weight_bytes + sim.cfg.model_overhead_bytes
+    assert a.cfg.gpu == 1 and a in sim.gpus[1].models and not a.awake
+    assert sim.gpus[0].ghost_bytes == footprint  # 原卡那份還在睡，記憶體還沒還
+    sim.run()
+    assert sim.gpus[0].ghost_bytes == 0 and sim.stats.migrations == 1
+
+
+def test_oversub_models_follow_experiment_files():
+    assert sum(m.resident for m in oversub_models("5090x2", fixed=True)) == 4
+    assert sum(m.resident for m in oversub_models("5090x4", fixed=True)) == 8
+    assert not any(m.resident for m in oversub_models("5090x4"))
+    backups = {m.name: m.backup_gpu for m in oversub_models("5090x4", backups=True) if m.backup_gpu is not None}
+    assert backups == {"large-3": 1, "large-4": 2, "large-5": 3, "small-1": 0}
+
+
+def test_oversub_fixed_matches_real_exactly():
+    # 固定切分放上卡的模型請求都很快，沒放上卡的全部失敗：模擬應該跟 #110 的 62.1% 完全一樣
+    from sim.runs import OVERSUB_CASES, oversub_one
+    case = next(i for i, c in enumerate(OVERSUB_CASES) if c[0] == "5090x2" and c[2] == "fixed")
+    row = oversub_one((case, 1, 1.0))
+    assert row["sim_attainment"] == pytest.approx(row["real_attainment"], abs=0.001)

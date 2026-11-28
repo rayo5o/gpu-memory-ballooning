@@ -1,4 +1,4 @@
-"""離散事件模擬：多張卡、多個模型、五種做法（fixed、kvcached、paper、author、paper-migrate）。
+"""離散事件模擬：多張卡、多個模型、七種做法（fixed、kvcached、paper、author、paper-migrate、naive、heat）。
 
 不碰 GPU。每張卡只模擬兩件事：
   記憶體  每個請求佔 (prompt + 已輸出) 個 token 的 KV cache，以 16 個 token 為一塊配置；放不下就排隊，
@@ -8,6 +8,13 @@ paper、author 直接用 router/policies.py 的決策程式，模擬器只負責
 paper-migrate 是本模擬器的延伸：同樣用 PaperPolicy，但真的執行 Algorithm 1 建議的搬卡（router 還沒做），
 只搬手上沒有請求的模型：在原卡休眠、改記到新卡，下次有請求就在新卡喚醒。
 喚醒時空間不夠，先讓同卡閒置最久的模型休眠（讓位）。
+
+超賣（#169，SimConfig 給 usable_bytes）：跟超賣實驗的 router 一樣把 MemoryBudget 交給 policy，誰喚醒、誰讓位都由
+router/policies.py 決定（naive、heat、paper、author 都可以），模擬器照 router/server.py 執行：
+  休眠、喚醒  同一張卡一次只做一個，照決定的順序排隊；各要 SLEEP_S、WAKE_S 秒。決定休眠或喚醒的當下，送到這個模型的請求就先等著
+  搬卡        ModelCfg 給 backup_gpu 時 paper 會搬（#114）：原卡那份的權重留在原卡，等它的休眠做完才釋放，新卡那份再照規則喚醒
+  拒絕        給 reject_after_s 時，請求從到達算起這麼久還沒回第一個字就放棄（router 回 503），算未達標
+router 喚醒前不看實際記憶體，模擬器也不看：醒來後卡上放不下的部分，由醒著模型的 KV cache 讓出來（搶占），次數記在 overcommits。
 """
 
 import heapq
@@ -16,7 +23,7 @@ from dataclasses import dataclass, field, replace
 from math import ceil
 
 from router.__main__ import MODEL_TABLE
-from router.policies import ModelSpec, Pending, make_policy
+from router.policies import MemoryBudget, ModelSpec, Pending, make_policy
 from scheduler.runtime import GpuQueue
 
 GiB = 1024 ** 3
@@ -39,19 +46,29 @@ WAKE_S = {
     "Qwen/Qwen2.5-3B-Instruct": 0.35,
     "Qwen/Qwen2.5-7B-Instruct": 0.66,
 }
-MODES = ("fixed", "kvcached", "paper", "author", "paper-migrate")
+# 休眠時間（秒），只有超賣（usable_bytes）時用，其他情況休眠不花時間。3B、7B 是 #110 router 記錄的中位數
+# （events.jsonl 的 sleep，0.26、0.59 秒），0.5B、1.5B 依權重大小線性外推
+SLEEP_S = {
+    "Qwen/Qwen2.5-0.5B-Instruct": 0.07,
+    "Qwen/Qwen2.5-1.5B-Instruct": 0.14,
+    "Qwen/Qwen2.5-3B-Instruct": 0.26,
+    "Qwen/Qwen2.5-7B-Instruct": 0.59,
+}
+MODES = ("fixed", "kvcached", "paper", "author", "paper-migrate", "naive", "heat")
+BUDGET_MODES = ("fixed", "naive", "heat", "paper", "author")  # 超賣時可用的做法；fixed 不經過 policy，只用到拒絕
 
 
 @dataclass(frozen=True)
 class ModelCfg:
     """一個模型放在哪張卡。resident=False 代表一開始放不進記憶體：fixed、kvcached 無法服務它，paper、author 讓它先休眠。
-    fixed_kv_tokens 只在 fixed 用：這個模型固定分到的 KV token 數。"""
+    fixed_kv_tokens 只在 fixed 用：這個模型固定分到的 KV token 數。backup_gpu：另一張卡上有睡著的備份（#114），只有超賣的 paper 會搬。"""
 
     name: str
     hf_name: str
     gpu: int
     resident: bool = True
     fixed_kv_tokens: int = 0
+    backup_gpu: int | None = None
 
 
 @dataclass(frozen=True)
@@ -63,6 +80,13 @@ class SimConfig:
     # Algorithm 1 的搬移門檻：新卡的 KVPR 要比原卡低超過這個值才搬，跟 router 的 --migration-threshold 相同。
     # 只有 paper、paper-migrate 用得到；真機 #146 用 0.003 與 0.1
     migration_threshold: float = 0
+    # 超賣（#169）：給了就是 router 的 --usable-gib，每張卡給醒著的模型（權重 + budget_overhead_bytes）用多少
+    usable_bytes: float | None = None
+    budget_overhead_bytes: float = 0.5 * GiB  # router 的 --overhead-gib
+    heat_threshold: float | None = None  # heat 的 --heat-threshold
+    reject_after_s: float | None = None  # router 的 --reject-after-s
+    # 每一步的時間乘上這個數，看結果對運算速度多敏感（#169：模擬的每字時間跟真機差約 10%，低負載偏慢、高負載偏快）
+    step_time_scale: float = 1.0
 
 
 @dataclass
@@ -120,6 +144,19 @@ class _Gpu:
     busy: bool = False
     rr: int = 0  # 輪流的起點
     wake_queue: deque = field(default_factory=deque)
+    # 超賣：等著做的休眠、喚醒（_PowerOp），正在做的那個，以及搬走的模型留在這張卡、還沒睡完的權重
+    power: deque = field(default_factory=deque)
+    current: "_PowerOp | None" = None
+    ghost_bytes: float = 0.0
+
+
+@dataclass
+class _PowerOp:
+    """一次休眠或喚醒。ghost=True：模型已經搬到別張卡，這是原卡那份的動作，只影響原卡的記憶體。"""
+
+    action: str  # "sleep" 或 "wake"
+    model: "_Model"
+    ghost: bool = False
 
 
 @dataclass
@@ -129,6 +166,8 @@ class SimStats:
     wakes: int = 0
     preemptions: int = 0
     migrations: int = 0
+    rejected: int = 0
+    overcommits: int = 0  # 超賣時喚醒後卡上放不下的次數；真機上可能爆記憶體
 
 
 class Simulation:
@@ -152,11 +191,22 @@ class Simulation:
         self.seq = 0
         self.now = 0.0
         self.policy = None
-        if cfg.mode in ("paper", "author", "paper-migrate"):
+        self.budget = cfg.usable_bytes is not None
+        if self.budget and cfg.mode not in BUDGET_MODES:
+            raise ValueError(f"超賣（usable_bytes）只支援 {', '.join(BUDGET_MODES)}，不支援 {cfg.mode}")
+        if not self.budget and cfg.mode in ("naive", "heat"):
+            raise ValueError(f"{cfg.mode} 是超賣實驗的做法，要給 usable_bytes")
+        if not self.budget and any(m.backup_gpu is not None for m in models):
+            raise ValueError("備份（backup_gpu）只在超賣時用；沒有記憶體預算的搬卡請用 paper-migrate")
+        for g in {m.backup_gpu for m in models} - {None}:
+            self.gpus.setdefault(g, _Gpu(g, []))
+        if cfg.mode in ("paper", "author", "paper-migrate", "naive", "heat"):
             specs = [ModelSpec(m.cfg.name, m.cfg.gpu, int(m.weight_bytes), m.kv_bytes_per_token,
-                               m.prefill_tokens_per_s) for m in self.models.values()]
+                               m.prefill_tokens_per_s, m.cfg.backup_gpu) for m in self.models.values()]
+            memory = MemoryBudget(int(cfg.usable_bytes), int(cfg.budget_overhead_bytes)) if self.budget else None
             self.policy = make_policy("paper" if cfg.mode == "paper-migrate" else cfg.mode, specs, cfg.ttft_slo_s,
-                                      migration_threshold=cfg.migration_threshold)
+                                      memory, migration_threshold=cfg.migration_threshold,
+                                      heat_threshold=cfg.heat_threshold if cfg.mode == "heat" else None)
             for m in self.models.values():
                 self.policy.awake[m.cfg.name] = m.awake
             if cfg.mode == "paper-migrate":
@@ -170,7 +220,7 @@ class Simulation:
         """kvcached 類做法：整張卡扣掉醒著模型的權重、開銷與所有 KV 後還剩多少。"""
         used = sum(m.weight_bytes + self.cfg.model_overhead_bytes for m in gpu.models if m.awake)
         used += sum(m.used_blocks * m.block_bytes for m in gpu.models)
-        return self.cfg.gpu_capacity_bytes - used
+        return self.cfg.gpu_capacity_bytes - used - gpu.ghost_bytes
 
     def _free_blocks(self, m: _Model) -> int:
         if self.cfg.mode == "fixed":
@@ -209,14 +259,38 @@ class Simulation:
         if self.policy is None:
             if not m.cfg.resident or self._never_fits(m, r):
                 return  # 沒有被服務，outcome 留著 None，算未達標
+            self._reject_later(r)
             m.waiting.append(_Req(r, self.outcomes[r.request_id]))
             self._kick(self.gpus[m.cfg.gpu])
             return
         if self._never_fits(m, r):
             return
+        self._reject_later(r)
         for name in self.policy.arrive(Pending(r.request_id, r.model, r.arrival_s, r.prompt_tokens, r.max_tokens)):
             self._wake(self.models[name])
         self._decide()
+
+    def _reject_later(self, r: TraceReq) -> None:
+        if self.cfg.reject_after_s is not None:
+            self._at(r.arrival_s + self.cfg.reject_after_s, self._reject, r)
+
+    def _reject(self, r: TraceReq) -> None:
+        """到達後 reject_after_s 秒還沒回第一個字：還在 router 排隊的取消，已經送出的從模型拿掉、還回 KV（router 關掉連線，vLLM 中止它）。"""
+        if self.outcomes[r.request_id].ttft_s is not None:
+            return
+        self.stats.rejected += 1
+        if self.policy and self.policy.cancel(r.request_id):
+            return
+        m = self.models[r.model]
+        for queue in (m.waiting, m.running):
+            for req in queue:
+                if req.trace is r:
+                    queue.remove(req)
+                    self._release(m, req)
+                    if self.policy:
+                        self.policy.finished(m.cfg.name, got_first_token=False)
+                    self._try_wakes(self.gpus[m.cfg.gpu])
+                    return
 
     def _tick(self) -> None:
         self._decide()
@@ -228,8 +302,17 @@ class Simulation:
 
     def _decide(self) -> None:
         d = self.policy.decide(self.now)
-        for name in d.sleep:
-            self._sleep(self.models[name])
+        if self.budget:
+            # 跟 router 的決策迴圈同樣的順序：先休眠、再換卡、再喚醒，最後送出請求
+            for name in d.sleep:
+                self._power(self.models[name], "sleep")
+            for name, src, dst in d.migrate:
+                self._migrate_budget(self.models[name], src, dst)
+            for name in d.wake:
+                self._power(self.models[name], "wake")
+        else:
+            for name in d.sleep:
+                self._sleep(self.models[name])
         if self.cfg.mode == "paper-migrate":
             for note in d.notes:
                 for name, _, dst in note.get("pending_migration", []):
@@ -323,6 +406,66 @@ class Simulation:
         m.ready = True
         self._kick(self.gpus[m.cfg.gpu])
 
+    # ---- 超賣：照 router/server.py 執行 policy 決定的休眠、喚醒、搬卡 ----
+
+    def _footprint(self, m: _Model) -> float:
+        return m.weight_bytes + self.cfg.model_overhead_bytes
+
+    def _power(self, m: _Model, action: str) -> None:
+        """router 的 power()：這個模型的請求先等著（ready 清掉），動作排進它目前那張卡的隊伍。"""
+        m.ready = False
+        gpu = self.gpus[m.cfg.gpu]
+        gpu.power.append(_PowerOp(action, m))
+        self._run_power(gpu)
+
+    def _run_power(self, gpu: _Gpu) -> None:
+        if gpu.current is not None or not gpu.power:
+            return
+        op = gpu.current = gpu.power.popleft()
+        m = op.model
+        if op.action == "wake":
+            self.stats.wakes += 1
+            if op.ghost:
+                gpu.ghost_bytes += self._footprint(m)
+            else:
+                m.awake = True
+            if self._free_bytes(gpu) < 0:
+                self.stats.overcommits += 1
+            duration = WAKE_S[m.cfg.hf_name]
+        else:
+            self.stats.sleeps += 1
+            duration = SLEEP_S[m.cfg.hf_name]
+        self._at(self.now + duration, self._power_done, gpu, op)
+
+    def _power_done(self, gpu: _Gpu, op: _PowerOp) -> None:
+        gpu.current = None
+        m = op.model
+        if op.action == "sleep":
+            if op.ghost:
+                gpu.ghost_bytes -= self._footprint(m)
+            else:
+                m.awake = False
+        elif not op.ghost:
+            m.ready = True
+        self._run_power(gpu)
+        self._kick(gpu)
+
+    def _migrate_budget(self, m: _Model, src: int, dst: int) -> None:
+        """router 搬卡（#114）：policy 已經改記到 dst，原卡那份若醒著也已排了休眠。原卡那份的權重留在原卡，
+        之後原卡隊伍裡這個模型的動作都只影響原卡記憶體；模型本身改記到 dst，請求跟著過去，等 policy 決定在新卡喚醒。"""
+        old = self.gpus[src]
+        if m.awake:
+            old.ghost_bytes += self._footprint(m)
+            m.awake = False
+        for op in (*old.power, *([old.current] if old.current else [])):
+            if op.model is m:
+                op.ghost = True
+        old.models.remove(m)
+        self.gpus[dst].models.append(m)
+        m.cfg = replace(m.cfg, gpu=dst, backup_gpu=src)
+        m.ready = False
+        self.stats.migrations += 1
+
     # ---- 運算 ----
 
     def _kick(self, gpu: _Gpu) -> None:
@@ -338,7 +481,7 @@ class Simulation:
                 decode, prefill = step
                 tokens = sum(r.trace.prompt_tokens + r.generated for r in prefill)
                 duration = (STEP_OVERHEAD_S[m.cfg.hf_name] + DECODE_COST_S * len(decode)
-                            + tokens / m.prefill_tokens_per_s)
+                            + tokens / m.prefill_tokens_per_s) * self.cfg.step_time_scale
                 self._at(self.now + duration, self._step_done, gpu, m, decode, prefill)
                 return
 
@@ -387,6 +530,10 @@ class Simulation:
 
     def _step_done(self, gpu: _Gpu, m: _Model, decode: list, prefill: list) -> None:
         gpu.busy = False
+        # 這一步進行中被拒絕（_reject）的請求已經拿掉了，不再算
+        running = {id(r) for r in m.running}
+        prefill = [r for r in prefill if id(r) in running]
+        decode = [r for r in decode if id(r) in running]
         for r in prefill:
             r.prefilled = True
             r.generated += 1  # prefill 的同時產生下一個 token；被搶占後重算也一樣
@@ -431,4 +578,6 @@ def summarize(stats: SimStats, ttft_slo_s: float) -> dict:
         "wakes": stats.wakes,
         "preemptions": stats.preemptions,
         "migrations": stats.migrations,
+        "rejected": stats.rejected,
+        "overcommits": stats.overcommits,
     }

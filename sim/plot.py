@@ -3,7 +3,7 @@
   pip install matplotlib
   python3 sim/plot.py
 
-輸出 sim/out/calibrate/calibration.png 與 sim/out/scale/scale32.png。顏色、標籤跟 plots/ 的主實驗圖相同。
+輸出 sim/out/calibrate/calibration.png、sim/out/scale/scale32.png 與 sim/out/oversub/oversub.png（要先跑 python3 -m sim oversub）。顏色、標籤跟 plots/ 的主實驗圖相同。
 """
 
 import csv
@@ -99,6 +99,44 @@ def plot_scale() -> Path:
     return save(fig, HERE / "out" / "scale" / "scale32.png")
 
 
+# 超賣校準（#169）每組設定畫哪幾種做法：論文排程、作者程式在模擬和真機都跟單純隨用隨借重疊，不畫
+OVERSUB_PANELS = (
+    ("5090x2", "2 張 5090、每卡 22 GiB（#110、#152）", ("fixed", "naive", "heat_t50")),
+    ("5090x4", "4 張 5090、每卡 22 GiB、10 秒拒絕（#146）", ("fixed", "naive", "migrate_lo")),
+    ("5090x4-20GiB", "4 張 5090、每卡 20 GiB、10 秒拒絕（#164）", ("naive", "heat_t50")),
+)
+OVERSUB_STYLE = {"fixed": MAIN_MODES["fixed"][:2] + ("固定切分",), "naive": MAIN_MODES["naive"][:2] + ("單純隨用隨借",),
+                 "heat_t50": ("#8f63de", "P", "照熱度讓位（門檻 50%）"), "migrate_lo": ("#e87ba4", "v", "論文排程＋搬卡")}
+
+
+def plot_oversub() -> Path:
+    """實線是真機（3 輪平均，#146 是 15 輪），虛線空心是模擬；淡色帶是模擬把每一步的時間乘上 0.9 到 1.1 的範圍。"""
+    rows = read(HERE / "out" / "oversub" / "results.csv")
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.4), sharey=True)
+    for ax, (setup, title, modes) in zip(axes, OVERSUB_PANELS):
+        for mode in modes:
+            color, marker, label = OVERSUB_STYLE[mode]
+            sel = [r for r in rows if r["setup"] == setup and r["mode"] == mode]
+            speeds = sorted({int(r["speedup"]) for r in sel})
+            at = {(int(r["speedup"]), r["step_time_scale"]): float(r["sim_attainment"]) * 100 for r in sel}
+            real = {int(r["speedup"]): float(r["real_attainment"]) * 100 for r in sel}
+            lo = [min(v for (s2, _), v in at.items() if s2 == s) for s in speeds]
+            hi = [max(v for (s2, _), v in at.items() if s2 == s) for s in speeds]
+            ax.fill_between(speeds, lo, hi, color=color, alpha=0.15, lw=0)
+            ax.plot(speeds, [real[s] for s in speeds], color=color, marker=marker, lw=2, label=f"{label}・真機")
+            ax.plot(speeds, [at[(s, "1.0")] for s in speeds], color=color, marker=marker, lw=1.5, ls="--", mfc="white",
+                    label=f"{label}・模擬")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([1, 2, 4, 8], ["1", "2", "4", "8"])
+        ax.set_xlabel("流量播放速度（倍）")
+        ax.set_title(title, loc="left", fontsize=10)
+        ax.legend(fontsize=7, loc="lower left")
+    axes[0].set_ylabel("2 秒內出現第一個字的請求（%）")
+    axes[0].set_ylim(40, 100)
+    fig.suptitle("超賣校準：模擬對照真機（淡色帶：每一步的時間 ±10%）", x=0.02, ha="left")
+    return save(fig, HERE / "out" / "oversub" / "oversub.png")
+
+
 if __name__ == "__main__":
-    for path in (plot_calibration(), plot_scale()):
+    for path in (plot_calibration(), plot_scale(), plot_oversub()):
         print(f"寫出 {path}")
