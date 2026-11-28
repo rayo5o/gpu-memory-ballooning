@@ -1,0 +1,16 @@
+# 超賣試開（issue #174）：一張卡 8 個 1.5B（m0 到 m7），權重約 23 GiB。開 kvcached 與休眠模式，每個模型就緒後立刻休眠，
+# 才開得了下一個。#96 實測 1.5B 睡著時每個仍佔約 1.4 GiB，8 個光睡著就約 12 GiB，所以醒著的空間比卡的容量少很多。
+# cycle.py 再每次叫醒 4 個輪流壓測。run.sbatch 會把 gpu 0 換成 Slurm 分到的卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: m0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: m7, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}

@@ -1,0 +1,14 @@
+# 固定切分能不能在一張卡放 7 個 1.5B（issue #174 對照組）。1.5B 權重約 2.88 GiB，額度要裝下權重、vLLM 的計算空間
+# 和至少一條 2048 token 的 KV（1.5B 每個 token 28 KiB，一條約 56 MiB）。每個模型額度外還多佔約 0.5 GiB（#102），
+# 所以每個給 0.125（約 4.0 GiB），7 個加起來留得下額度外的部分。run.sbatch 由多到少試 8、7、6 個，第一個撐住的就是主實驗的設定。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: m0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: m6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
