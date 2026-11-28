@@ -1,0 +1,24 @@
+# many-small 的固定切分（fixed，對照組）用的模型設定（issue #174）。固定切分不能讓模型休眠。
+# #216 many-small-prep 實測一張卡放不下 8 個 1.5B（每個額度 0.105，KV 沒有空間），7 個（每個 0.125）撐得住，
+# 所以每張卡去掉請求最少的一個：第 0 張不放 small-0（23 個請求），第 1 張不放 small-1（25 個）。
+# 共 48 個請求（全部 1380 個的 3.5%）沒有模型服務，run.sbatch 讓它們指向沒有服務的網址，重播時直接算失敗。
+# 注意：7 個時每個模型的 KV 只放得下約 2,900 個 token，#216 壓測（每個每秒 8 個請求）時 TTFT 中位數 62 秒。
+# run.sbatch 會把 gpu 0、1 換成 Slurm 分到的兩張卡。
+mode: fixed
+max_model_len: 2048
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: large-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: large-4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: large-7, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: small-3, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: small-4, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: small-7, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 0, gpu_memory_utilization: 0.125}
+  - {name: large-1, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: large-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: large-5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: large-6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: small-2, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: small-5, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
+  - {name: small-6, model: Qwen/Qwen2.5-1.5B-Instruct, gpu: 1, gpu_memory_utilization: 0.125}
