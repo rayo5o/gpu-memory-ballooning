@@ -41,6 +41,8 @@ R146 = "20261105-0903-oversub-migrate-fill-146"
 R164 = "20261105-2208-oversub-heat-164"
 R115 = "20261105-0022-amd-oversub-115"
 R161 = "20261105-1712-amd-heat-161"
+R219 = "20261128-1658-many-small-219"
+R224 = "20261128-2314-skew-migrate-224"
 
 
 @dataclass(frozen=True)
@@ -51,7 +53,7 @@ class Side:
 
 @dataclass(frozen=True)
 class Comparison:
-    group: str   # 「issue 指定」：#167 列的比較；「報告引用」：簡報與摘要用到的其他差距
+    group: str   # 「issue 指定」：#167 列的比較；「報告引用」：簡報與摘要用到的其他差距；「後續實驗」：#167 之後才跑的 #219、#224
     label: str   # 前者減後者
     a: Side
     b: Side
@@ -72,6 +74,12 @@ COMPARISONS = (
                Side(R164, "heat_t50"), Side(R164, "naive"), (4, 8)),
     Comparison("報告引用", "照熱度讓位對單純隨用隨借（4 張 R9700）", Side(R161, "heat_t50"), Side(R115, "naive"), (4, 8)),
     Comparison("報告引用", "照熱度讓位對論文排程（4 張 R9700）", Side(R161, "heat_t50"), Side(R115, "paper"), (4,)),
+    Comparison("後續實驗", "論文排程對單純隨用隨借（2 張 5090，每卡醒 4 個 1.5B）",
+               Side(R219, "paper"), Side(R219, "naive"), (1, 2, 4, 8)),
+    Comparison("後續實驗", "照熱度讓位對單純隨用隨借（2 張 5090，每卡醒 4 個 1.5B）",
+               Side(R219, "heat"), Side(R219, "naive"), (1, 2, 4, 8)),
+    Comparison("後續實驗", "搬卡（搬移門檻 0.003）對論文排程（4 張 5090，熱門模型集中放置）",
+               Side(R224, "migrate"), Side(R224, "paper"), (1, 2, 4, 8)),
 )
 
 
