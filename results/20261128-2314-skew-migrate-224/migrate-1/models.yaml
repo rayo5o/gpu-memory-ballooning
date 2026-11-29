@@ -1,0 +1,27 @@
+# skew-migrate 的搬卡組（migrate）用的模型設定（issue #176）：跟 models.yaml 一樣，再加 2 份備份（backup_of，見 router/README.md 的跨卡搬移）。
+# 最熱的兩個 7B（large-0、large-1，都在卡 0）的備份放到最冷的卡 2、卡 3，熱的卡 0、1 不放備份（睡著的備份也佔約 2 GB）。
+# 照 #146 的挑法（挑讓搬卡次數最多的）會全部挑到冷門 3B 來回跳，熱門 7B 一次都不搬，測不到「把擠的卡分散開」，所以不用（見 plan_backups.py）。
+# run.sbatch 會把 gpu 0 到 3 換成 Slurm 分到的四張卡。
+mode: kvcached
+max_model_len: 2048
+sleep_after_start: true
+
+models:
+  - {name: large-0, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-1, model: Qwen/Qwen2.5-7B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-0, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-1, model: Qwen/Qwen2.5-3B-Instruct, gpu: 0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-2, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-3, model: Qwen/Qwen2.5-7B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-2, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-3, model: Qwen/Qwen2.5-3B-Instruct, gpu: 1, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-4, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-5, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-4, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-5, model: Qwen/Qwen2.5-3B-Instruct, gpu: 2, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-6, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-7, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-6, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
+  - {name: small-7, model: Qwen/Qwen2.5-3B-Instruct, gpu: 3, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-0.b, model: Qwen/Qwen2.5-7B-Instruct, gpu: 2, backup_of: large-0, extra_args: ["--enable-sleep-mode"]}
+  - {name: large-1.b, model: Qwen/Qwen2.5-7B-Instruct, gpu: 3, backup_of: large-1, extra_args: ["--enable-sleep-mode"]}
