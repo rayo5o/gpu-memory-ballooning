@@ -1,6 +1,9 @@
 # main-baseline
 
 由 GPU4 自動執行（issue #94），狀態：完成（job 狀態見 job.txt，結果檢查見 check.txt）。圖：`plots/20261101-0038-main-baseline-94/main_attainment.png`。
+後續：fixed 第 1 輪跟另外兩輪的條件不一樣。照 vLLM 啟動紀錄，第 1 輪 large-0、large-1 的 KV cache 只有 18,128 個 token（small-0、small-1 是 255,712 個），
+第 2、3 輪每個大模型都是 44,016 個、小模型 288,512 個；設定檔相同，原因沒有查。下面唯一的掉分就發生在第 1 輪（`sim/out/calibrate/summary.md` 用這個差異重現了它），
+所以這份結果不能當「共用比固定切分好」的證據，要看超賣實驗（#110 之後）。
 
 ## 做了什麼
 
