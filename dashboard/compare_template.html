@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>超賣看板：兩種做法並排</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f3f2ee;
+  --surface-1: #fcfcfb;
+  --track: #e6e4de;
+  --grid: #e3e1db;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --good: #1c5cab;
+  --bad: #b8431a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111110;
+    --surface-1: #1a1a19;
+    --track: #2a2a28;
+    --grid: #2c2c2a;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --good: #86b6ef;
+    --bad: #f0a07a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font: 15px/1.5 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  padding: 20px clamp(16px, 3vw, 40px);
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0; font-weight: 650; }
+.clock { font-variant-numeric: tabular-nums; font-size: 20px; color: var(--text-secondary); }
+
+/* 字幕放在上方：錄影時觀眾先看到字幕，再看兩邊的差別 */
+.caption {
+  min-height: 70px; display: flex; align-items: center; justify-content: center;
+  padding: 10px 24px; border-radius: 12px; background: var(--text-primary); color: var(--surface-1);
+  font-size: 21px; line-height: 1.45; text-align: center;
+}
+.caption.off { display: none; }
+
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 860px) { .sides { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border-radius: 12px; padding: 18px 22px; display: grid; gap: 12px; align-content: start; }
+.side-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.side-head h2 { font-size: 22px; margin: 0; }
+.run { font-size: 12px; color: var(--text-muted); }
+.score { text-align: right; }
+.score .pct { font-size: 40px; font-weight: 750; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.score .sub { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.gpu-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }
+.gpu-head b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 36px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.seg { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--surface-1); }
+.ticks { position: relative; height: 14px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th { color: var(--text-muted); font-weight: 500; font-size: 12px; text-align: right; padding: 0 0 4px 8px; }
+td { padding: 5px 0 5px 8px; text-align: right; border-top: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+.nm { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.state { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
+.state.on { background: var(--text-primary); color: var(--surface-1); }
+.state.off { color: var(--text-muted); border: 1px solid var(--grid); }
+td.queue.warn { color: var(--bad); font-weight: 650; }
+
+svg.chart { width: 100%; height: 150px; display: block; cursor: crosshair; touch-action: none; }
+svg.chart text { font-size: 10px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+button, select {
+  font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--grid);
+  border-radius: 8px; padding: 6px 14px; cursor: pointer;
+}
+button.primary { background: var(--text-primary); color: var(--surface-1); border-color: transparent; min-width: 84px; }
+input[type=range] { flex: 1; min-width: 200px; accent-color: var(--text-secondary); }
+.hint { font-size: 12px; color: var(--text-muted); }
+.note { font-size: 12px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <span class="clock" id="clock">00:00 / 00:00</span>
+  </header>
+  <div class="caption" id="caption" aria-live="polite"></div>
+  <div class="sides" id="sides"></div>
+  <section class="controls">
+    <button class="primary" id="play">播放</button>
+    <button id="restart">從頭</button>
+    <label>速度
+      <select id="speed">
+        <option value="1">1 倍</option>
+        <option value="2" selected>2 倍</option>
+        <option value="3">3 倍</option>
+        <option value="5">5 倍</option>
+      </select>
+    </label>
+    <input type="range" id="seek" min="0" step="0.1" value="0" aria-label="時間">
+    <button id="cap-toggle" aria-pressed="true">字幕：開</button>
+    <span class="hint">空白鍵：播放/暫停；左右鍵：前後 5 秒；C：字幕開關</span>
+  </section>
+  <p class="note" id="note"></p>
+</div>
+</div>
+
+<script>
+const DATA = /*__COMPARE_DATA__*/null;
+const GB = 1024;
+const SLOTS = ["--series-1", "--series-2", "--series-3", "--series-4"];
+const AWAKE_MIB = 3 * GB;  // 睡著的模型只剩約 1.7 GB（CUDA 環境），超過 3 GB 就當作醒著
+const $ = (id) => document.getElementById(id);
+const fmtTime = (s) => {
+  s = Math.max(0, Math.floor(s));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+};
+const fmtGB = (mib) => (mib / GB).toFixed(1);
+const capGB = DATA.capacityMib / GB;
+const SLO = DATA.sloS;
+
+// 兩邊同一個模型用同一種顏色
+const colorOf = {};
+DATA.sides[0].models.forEach((m, i) => { colorOf[m.key] = `var(${SLOTS[i % SLOTS.length]})`; });
+const size = (m) => (m.name.match(/(\d+(?:\.\d+)?B)/) || ["", ""])[1];
+
+function valueAt(series, t) {
+  if (!series.length || t < series[0][0]) return series.length ? series[0][1] : 0;
+  let lo = 0, hi = series.length - 1;
+  if (t >= series[hi][0]) return series[hi][1];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (series[mid][0] <= t) lo = mid; else hi = mid; }
+  const [t0, v0] = series[lo], [t1, v1] = series[hi];
+  return t1 === t0 ? v0 : v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+}
+// 到時間 t 為止：已經分出結果的請求（回了第一個字，或已經等滿 2 秒）、其中 2 秒內回的、還在等第一個字的
+function statsAt(requests, t) {
+  let decided = 0, met = 0, waiting = 0;
+  for (const [arr, ttft] of requests) {
+    if (arr > t) continue;
+    const answered = ttft !== null && arr + ttft <= t;
+    if (!answered) waiting++;
+    if (answered && ttft <= SLO) { met++; decided++; }
+    else if (t >= arr + SLO) decided++;
+  }
+  return { decided, met, waiting };
+}
+function captionAt(t) {
+  let text = "";
+  for (const [ts, c] of DATA.captions || []) { if (ts <= t) text = c; else break; }
+  return text;
+}
+
+// ---------- 靜態部分 ----------
+$("title").textContent = `超賣時誰醒著：${DATA.sides.map((s) => s.label).join(" 對 ")}（第 ${DATA.gpu} 張卡、${DATA.speed} 倍速）`;
+$("note").textContent = `資料：${DATA.sides.map((s) => s.run).join("、")}。達標＝請求到達後 ${SLO} 秒內出現第一個字；`
+  + `百分比只算已經分出結果的請求（回了，或已經等滿 ${SLO} 秒）。長條超過 ${AWAKE_MIB / GB} GB 算醒著，睡著的模型只剩約 1.7 GB。`;
+$("seek").max = DATA.duration;
+
+const views = DATA.sides.map((side) => {
+  const card = document.createElement("section");
+  card.className = "card";
+  const ticks = [0, 8, 16, 24].concat(Math.round(capGB));
+  card.innerHTML = `
+    <div class="side-head">
+      <div><h2>${side.label}</h2></div>
+      <div class="score"><div class="pct">-</div><div class="sub"></div></div>
+    </div>
+    <div>
+      <div class="gpu-head"><span>GPU ${DATA.gpu}（RTX 5090，${capGB.toFixed(0)} GB）</span><span>已用 <b>0.0</b> GB</span></div>
+      <div class="bar"></div>
+      <div class="ticks">${ticks.map((v) => `<span style="left:${Math.min(100, (v / capGB) * 100)}%">${v} GB</span>`).join("")}</div>
+    </div>
+    <table><thead><tr><th>模型</th><th>狀態</th><th>記憶體</th><th>排隊中</th><th>${SLO} 秒內</th></tr></thead><tbody></tbody></table>
+    <svg class="chart" role="img" aria-label="${side.label}各模型的記憶體用量隨時間變化"></svg>`;
+  $("sides").appendChild(card);
+  const bar = card.querySelector(".bar");
+  const tbody = card.querySelector("tbody");
+  const rows = side.models.map((m) => {
+    const seg = document.createElement("div");
+    seg.className = "seg";
+    seg.style.background = colorOf[m.key];
+    seg.title = m.key;
+    bar.appendChild(seg);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="nm"><span class="sw" style="background:${colorOf[m.key]}"></span>${m.key}（${size(m)}）</span></td>
+      <td><span class="state off">睡著</span></td><td class="mem">0.0 GB</td><td class="queue">0</td><td class="met">-</td>`;
+    tbody.appendChild(tr);
+    return { m, seg, state: tr.querySelector(".state"), mem: tr.querySelector(".mem"),
+             queue: tr.querySelector(".queue"), met: tr.querySelector(".met") };
+  });
+  return { side, card, rows, used: card.querySelector(".gpu-head b"), pct: card.querySelector(".pct"),
+           sub: card.querySelector(".score .sub"), svg: card.querySelector("svg") };
+});
+
+// ---------- 折線圖（每邊一張） ----------
+const NS = "http://www.w3.org/2000/svg";
+const M = { l: 28, r: 8, t: 8, b: 18 };
+function el(parent, name, attrs) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+function drawCharts() {
+  views.forEach((v) => {
+    const svg = v.svg, box = svg.getBoundingClientRect(), W = box.width, H = box.height;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = "";
+    const yMax = Math.ceil(capGB / 8) * 8 * GB;
+    v.x = (t) => M.l + (t / DATA.duration) * (W - M.l - M.r);
+    v.W = W;
+    const y = (mib) => H - M.b - (mib / yMax) * (H - M.t - M.b);
+    for (let g = 0; g * GB <= yMax; g += 16) {
+      el(svg, "line", { x1: M.l, x2: W - M.r, y1: y(g * GB), y2: y(g * GB), stroke: "var(--grid)" });
+      el(svg, "text", { x: M.l - 6, y: y(g * GB) + 3, "text-anchor": "end" }).textContent = g;
+    }
+    for (let t = 0; t <= DATA.duration; t += 30) el(svg, "text", { x: v.x(t), y: H - 4, "text-anchor": "middle" }).textContent = fmtTime(t);
+    const path = (s) => s.map(([t, val], i) => `${i ? "L" : "M"}${v.x(Math.max(0, t)).toFixed(1)},${y(val).toFixed(1)}`).join("");
+    const defs = el(svg, "defs", {});
+    const clip = el(defs, "clipPath", { id: `played-${views.indexOf(v)}` });
+    v.clip = el(clip, "rect", { x: 0, y: 0, width: 0, height: H });
+    v.side.models.forEach((m) => el(svg, "path", { d: path(m.series), fill: "none", stroke: colorOf[m.key], "stroke-width": 2, "stroke-opacity": 0.2 }));
+    const played = el(svg, "g", { "clip-path": `url(#played-${views.indexOf(v)})` });
+    v.side.models.forEach((m) => el(played, "path", { d: path(m.series), fill: "none", stroke: colorOf[m.key], "stroke-width": 2 }));
+    v.head = el(svg, "line", { y1: M.t, y2: H - M.b, stroke: "var(--text-primary)", "stroke-width": 2 });
+    svg.onpointerdown = (e) => { svg.setPointerCapture(e.pointerId); seekFromChart(v, e); svg.onpointermove = (ev) => seekFromChart(v, ev); };
+    svg.onpointerup = () => { svg.onpointermove = null; };
+  });
+  render();
+}
+function seekFromChart(v, e) {
+  const r = v.svg.getBoundingClientRect();
+  seek(((e.clientX - r.left - M.l) / (v.W - M.l - M.r)) * DATA.duration);
+}
+
+// ---------- 播放 ----------
+let now = 0, playing = false, last = null;
+function render() {
+  const t = now;
+  $("clock").textContent = `${fmtTime(t)} / ${fmtTime(DATA.duration)}`;
+  $("seek").value = t;
+  const cap = captionAt(t);
+  if ($("caption").textContent !== cap) $("caption").textContent = cap;
+  views.forEach((v) => {
+    let left = 0, met = 0, decided = 0;
+    v.rows.forEach((r) => {
+      const mib = valueAt(r.m.series, t);
+      const pct = (mib / DATA.capacityMib) * 100;
+      r.seg.style.left = left + "%";
+      r.seg.style.width = pct + "%";
+      left += pct;
+      const awake = mib > AWAKE_MIB;
+      r.state.textContent = awake ? "醒著" : "睡著";
+      r.state.className = "state " + (awake ? "on" : "off");
+      r.mem.textContent = fmtGB(mib) + " GB";
+      const s = statsAt(r.m.requests, t);
+      r.queue.textContent = s.waiting;
+      r.queue.classList.toggle("warn", s.waiting >= 10);
+      r.met.textContent = s.decided ? `${s.met} / ${s.decided}` : "-";
+      met += s.met; decided += s.decided;
+    });
+    v.used.textContent = fmtGB((left / 100) * DATA.capacityMib);
+    v.pct.textContent = decided ? (met / decided * 100).toFixed(1) + "%" : "-";
+    v.sub.textContent = decided ? `${SLO} 秒內達標：${met} / ${decided} 個請求` : `${SLO} 秒內達標`;
+    if (v.head) {
+      const px = v.x(t);
+      v.head.setAttribute("x1", px); v.head.setAttribute("x2", px);
+      v.clip.setAttribute("width", px);
+    }
+  });
+}
+function tick(ts) {
+  if (!playing) return;
+  if (last !== null) now += ((ts - last) / 1000) * Number($("speed").value);
+  last = ts;
+  if (now >= DATA.duration) { now = DATA.duration; setPlaying(false); }
+  render();
+  requestAnimationFrame(tick);
+}
+function setPlaying(on) {
+  playing = on;
+  $("play").textContent = on ? "暫停" : "播放";
+  last = null;
+  if (on) { if (now >= DATA.duration) now = 0; requestAnimationFrame(tick); }
+}
+function seek(t) { now = Math.min(DATA.duration, Math.max(0, t)); render(); }
+function toggleCaption() {
+  const off = $("caption").classList.toggle("off");
+  $("cap-toggle").textContent = off ? "字幕：關" : "字幕：開";
+  $("cap-toggle").setAttribute("aria-pressed", String(!off));
+}
+$("play").onclick = () => setPlaying(!playing);
+$("restart").onclick = () => { seek(0); setPlaying(true); };
+$("cap-toggle").onclick = toggleCaption;
+if (!(DATA.captions || []).length) { $("cap-toggle").hidden = true; $("caption").classList.add("off"); }
+$("seek").oninput = (e) => seek(Number(e.target.value));
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  if (e.code === "ArrowRight") seek(now + 5);
+  if (e.code === "ArrowLeft") seek(now - 5);
+  if (e.code === "KeyC") toggleCaption();
+});
+// 網址加 #t=秒數 可以直接從那個時間開始，例如 oversub-4x.html#t=76
+const fromHash = () => { const m = location.hash.match(/t=([\d.]+)/); if (m) seek(Number(m[1])); };
+window.addEventListener("hashchange", fromHash);
+fromHash();
+new ResizeObserver(drawCharts).observe($("sides"));
+</script>
+</body>
+</html>

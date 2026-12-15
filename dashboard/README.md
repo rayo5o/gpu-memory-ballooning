@@ -14,6 +14,25 @@ python3 dashboard/make_replay.py results/20261030-0017-smoke-test-24
 
 操作：空白鍵播放/暫停，左右鍵前後 5 秒，點折線圖跳到該時間，C 鍵開關字幕。預設 3 倍速，smoke-test 約 1 分鐘播完，適合錄 demo。
 
+## demo 用的兩段
+
+```bash
+# 1. 同一張卡兩個模型互借記憶體（#85）：A 忙時借到約 20 GB，閒下來不到半秒還回去，B 再借走
+python3 dashboard/make_replay.py results/20261031-1717-release-share-85/release-1 \
+  --captions dashboard/captions/release-share-release.json -o dashboard/out/release-share.html
+
+# 2. 超賣時誰醒著（#110 對 #152）：同一張卡、4 倍速，單純隨用隨借與照熱度讓位並排、同步播放
+python3 dashboard/make_compare.py --speed 4 --gpu 1 \
+  "單純隨用隨借=results/20261102-1247-main-oversub-110/naive-1" \
+  "照熱度讓位=results/20261105-1132-main-heat-152/heat_t50-1" \
+  --captions dashboard/captions/oversub-4x.json -o dashboard/out/oversub-4x.html
+```
+
+第 2 段是 `make_compare.py`：兩邊各畫同一張卡的模型，長條是記憶體（睡著的模型只剩約 1.7 GB），表格即時算每個模型
+排隊中的請求數和「2 秒內出現第一個字」的個數。只畫第 1 張卡，因為兩種做法的差別全在這張（47.5% 對 72.0%）；
+另一張卡兩邊都是約 69%。字幕依時間切換（`{"秒數": "字幕"}`），預設 2 倍速，約 90 秒播完。
+網址後面加 `#t=76` 可以直接從第 76 秒開始，上台時方便跳到換人的那一刻。
+
 ## 字幕
 
 錄 demo 用。每個階段一句說明，放在 `dashboard/captions/<結果名稱>.json`，格式是 `{"階段名稱": "字幕"}`，
